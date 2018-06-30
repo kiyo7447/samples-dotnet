@@ -4,7 +4,11 @@ using System.Text;
 
 namespace BlazorTest.Shared
 {
-    class EmployeeCode : Code
+    public class EmployeeCode : Code
     {
+        public EmployeeCode(string value) : base(value)
+        {
+
+        }
     }
 }
