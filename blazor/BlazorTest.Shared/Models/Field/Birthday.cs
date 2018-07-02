@@ -8,11 +8,15 @@ namespace BlazorTest.Shared
     {
         public Birthday(string value) : base(value) { }
 
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <exception cref="ApplicationException">入力エラー</exception>
         public override void Validate()
         {
             base.Validate();
-            if (DateTime.Compare(Date, DateTime.Now) > 0)
-                throw new ApplicationException($"{Name}に過去日は入力できません。入力値={this.ToString()}");
+            if (Date != null && DateTime.Compare(Date.Value, DateTime.Now) > 0)
+                throw new ApplicationException($"{Name}に未来日は入力できません。入力値={this.ToString()}");
         }
     }
 }
