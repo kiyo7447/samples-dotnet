@@ -8,15 +8,17 @@
 
   <ItemGroup>
     <None Remove="Protos\greetClient.proto" />
+    <None Remove="Protos\hello.proto" />
     <None Remove="Protos\helloClient.proto" />
-    <None Remove="Protos\helloServer.proto" />
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="Protos\greetClient.proto" GrpcServices="Client" />
-    <Protobuf Include="Protos\helloClient.proto" GrpcServices="Clinet" />
+    <Protobuf Include="Protos\greet.proto" />
+<!--
     <Protobuf Include="Protos\helloServer.proto" GrpcServices="Server" />
-    <Protobuf Include="Protos\greetServer.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\greetServer.proto" GrpcServices="Client" />
+-->
+    <Protobuf Include="Protos\hello.proto" />
   </ItemGroup>
 
   <ItemGroup>
