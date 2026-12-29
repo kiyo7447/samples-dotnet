@@ -6,6 +6,10 @@
 <h1>従業員メンテ（Example）</h1>
 <p>2020の未来のアプリケーション風に作ってみました。</p>
 課題は、コントロール化、エラーメッセージ出力の効率化、etc
+@if (_serverError != null)
+{
+    <div class="alert alert-danger">@_serverError</div>
+}
 @if (IsServerProc == false)
 {
     <div class="form-group row">
@@ -132,6 +136,28 @@ else
 
     bool IsServerProc = false;
     bool IsClientErrorCheck = true;
+    string _serverError;
+
+    // サーバーを呼び出す間、入力欄を隠す。取得を待つ間に入力した内容が、後から上書きされることも防ぐ。
+    // 例外を外に出すと画面が再描画されず、「Server Processing...」のまま戻らないため、ここで処理する。
+    async Task<T> CallServer<T>(Func<Task<T>> call) where T : class
+    {
+        IsServerProc = true;
+        _serverError = null;
+        try
+        {
+            return await call();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or OperationCanceledException)
+        {
+            _serverError = $"サーバーとの通信に失敗しました。{ex.Message}";
+            return null;
+        }
+        finally
+        {
+            IsServerProc = false;
+        }
+    }
 
     async Task UpdateEmployee()
     {
@@ -185,19 +211,13 @@ else
         //employee.ErrorMessage["test"] = "エラーメッセージです。";
         List<Employee> employees = new List<Employee>() { employee, employee };
 
-        IsServerProc = true;
-        IEnumerable<Employee> ret;
-        try
+        var ret = await CallServer(async () =>
         {
             using var response = await Http.PostAsJsonAsync("api/Employees/Update", employees);
             response.EnsureSuccessStatusCode();
-            ret = await response.Content.ReadFromJsonAsync<List<Employee>>();
-        }
-        finally
-        {
-            // 失敗したときも、入力欄を表示する状態に戻す。
-            IsServerProc = false;
-        }
+            return await response.Content.ReadFromJsonAsync<List<Employee>>();
+        });
+        if (ret == null) return;
 
         //_focusElement = _inpEmpoyeeCode;
         //.SetFocus(_inpEmpoyeeCode);
@@ -224,23 +244,12 @@ else
     }
     async Task Get()
     {
-        var ret = await Http.GetFromJsonAsync<Employee>($"api/Employees/Get/{Code ?? "000001"}");
-
-        employee = ret;
+        employee = await CallServer(() => Http.GetFromJsonAsync<Employee>($"api/Employees/Get/{Code ?? "000001"}")) ?? employee;
     }
     async Task GetAll()
     {
-        IsServerProc = true;
-        IEnumerable<Employee> ret;
-        try
-        {
-            ret = await Http.GetFromJsonAsync<List<Employee>>("api/Employees/Get");
-        }
-        finally
-        {
-            IsServerProc = false;
-        }
-        ret.All(e =>
+        var ret = await CallServer(() => Http.GetFromJsonAsync<List<Employee>>("api/Employees/Get"));
+        ret?.All(e =>
         {
             employee = e;
             return true;

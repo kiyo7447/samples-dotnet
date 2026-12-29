@@ -26,7 +26,7 @@
       ids = new List<int>();
       foreach (var part in (value ?? "").Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
       {
-        if (!int.TryParse(part, out var id))
+        if (!int.TryParse(part, out var id) || id <= 0)
           return false;
         ids.Add(id);
       }
@@ -42,7 +42,7 @@
   public class ProductStore : IProductStore
   {
     public IEnumerable<ProductCatalogProduct> GetProductsByIds(IEnumerable<int> productIds) =>
-      productIds.Select(id => new ProductCatalogProduct(id, "foo" + id, "bar", new Money("JPY", 100 * id)));
+      productIds.Select(id => new ProductCatalogProduct(id, "foo" + id, "bar", new Money("JPY", 100m * id)));
   }
 
   public record ProductCatalogProduct(int ProductId, string ProductName, string ProductDescription, Money Price);

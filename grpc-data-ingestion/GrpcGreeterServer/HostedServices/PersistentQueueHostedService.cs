@@ -10,7 +10,13 @@ public class PersistentQueueHostedService(
 	IConfiguration configuration,
 	ILogger<PersistentQueueHostedService> logger) : BackgroundService
 {
+	// 停止するときの書き込みを試す回数。ホストの停止期限（既定は30秒）に収まるようにする。
+	private const int FinalAttempts = 4;
+
 	private readonly string queuePath = QueuePath.Resolve(configuration["QueuePath"]);
+
+	// 取り出したが、まだ書き込めていないメッセージ。順番を保つため、バッファーには戻さない。
+	private readonly List<string> pending = [];
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
@@ -29,46 +35,70 @@ public class PersistentQueueHostedService(
 		{
 			// 停止の要求
 		}
-	}
 
-	public override async Task StopAsync(CancellationToken cancellationToken)
-	{
-		await base.StopAsync(cancellationToken);
 		// 停止する前に、残りのメッセージを書き出す。
-		Persist();
+		// Webサーバーはこのサービスより先に停止するため、ここで新しいメッセージは増えない。
+		for (var attempt = 1; !Persist(); attempt++)
+		{
+			if (attempt == FinalAttempts)
+			{
+				logger.LogCritical("書き込めなかったメッセージを残して停止します。件数={Count}", pending.Count + buffer.TakeAll().Count);
+				return;
+			}
+			await Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None);
+		}
 	}
 
-	private void Persist()
+	/// <summary>たまっているメッセージを書き込む。失敗したときはfalseを返し、次に同じメッセージからやり直す。</summary>
+	private bool Persist()
 	{
-		var messages = buffer.TakeAll();
-		if (messages.Count == 0)
+		// 前回の残りがあれば、先に書き込む。
+		if (!WritePending())
 		{
-			return;
+			return false;
+		}
+		pending.AddRange(buffer.TakeAll());
+		return WritePending();
+	}
+
+	private bool WritePending()
+	{
+		if (pending.Count == 0)
+		{
+			return true;
 		}
 
 		var start = Stopwatch.GetTimestamp();
-		var byteCount = 0;
+		int byteCount;
 		try
 		{
-			using var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(30));
-			using var session = queue.OpenSession();
-			foreach (var message in messages)
-			{
-				var data = Encoding.UTF8.GetBytes(message);
-				byteCount += data.Length;
-				session.Enqueue(data);
-			}
-			session.Flush();
+			byteCount = Write(pending);
 		}
 		catch (Exception ex)
 		{
-			// 書き込めなかったメッセージは戻して、次の周期でやり直す。
-			messages.ForEach(buffer.Add);
-			logger.LogError(ex, "データの永続化に失敗しました。次の周期で再試行します。件数={Count}", messages.Count);
-			return;
+			logger.LogError(ex, "データの永続化に失敗しました。後で再試行します。件数={Count}", pending.Count);
+			return false;
 		}
 
 		logger.LogInformation("データの永続化, 処理メッセージ数={Count:N0}, データ量={Bytes:N0}byte, 処理時間={Elapsed:N0}ms",
-			messages.Count, byteCount, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+			pending.Count, byteCount, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+		pending.Clear();
+		return true;
+	}
+
+	/// <summary>メッセージをまとめてキューへ書き、書いたバイト数を返す。途中で失敗したときは、1件も書かない。</summary>
+	protected virtual int Write(IReadOnlyList<string> messages)
+	{
+		var byteCount = 0;
+		using var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(5));
+		using var session = queue.OpenSession();
+		foreach (var message in messages)
+		{
+			var data = Encoding.UTF8.GetBytes(message);
+			byteCount += data.Length;
+			session.Enqueue(data);
+		}
+		session.Flush();
+		return byteCount;
 	}
 }

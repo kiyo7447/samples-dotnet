@@ -26,6 +26,8 @@ public class EmployeeTests
 
     [TestMethod]
     [DataRow(nameof(Employee.Code), "abc")]
+    [DataRow(nameof(Employee.Code), "-1")]
+    [DataRow(nameof(Employee.Code), "+1")]
     [DataRow(nameof(Employee.Code), "")]
     [DataRow(nameof(Employee.Code), null)]
     [DataRow(nameof(Employee.Name), "")]
@@ -36,6 +38,8 @@ public class EmployeeTests
     [DataRow(nameof(Employee.BirthdayText), null)]
     [DataRow(nameof(Employee.SalaryText), "abc")]
     [DataRow(nameof(Employee.SalaryText), "4000001")]
+    [DataRow(nameof(Employee.SalaryText), "5000000.0")]
+    [DataRow(nameof(Employee.SalaryText), "99999999999")]
     [DataRow(nameof(Employee.SalaryText), null)]
     public void 誤った入力は該当する項目のエラーになる(string property, string? value)
     {

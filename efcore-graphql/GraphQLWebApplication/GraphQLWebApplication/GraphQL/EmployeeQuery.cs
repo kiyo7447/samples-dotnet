@@ -4,8 +4,8 @@ using GraphQL.Types;
 namespace GraphQLWebApplication.GraphQL;
 
 /// <summary>
-/// スキーマはシングルトンだが、DbContextはリクエストごとに作る必要がある。
-/// そのため、リポジトリーはコンストラクターではなく、リゾルバーの中でRequestServicesから取得する。
+/// employeesとemployeeを1つのクエリに書くと、2つの取得が同時に動く。
+/// DbContextを共有しないように、リポジトリーが取得のたびに作る。
 /// </summary>
 public class EmployeeQuery : ObjectGraphType
 {

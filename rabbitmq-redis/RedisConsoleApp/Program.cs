@@ -4,7 +4,12 @@ using Microsoft.Extensions.Caching.StackExchangeRedis;
 // 接続先は、最初の引数で変更できる。
 var server = args.FirstOrDefault() ?? "localhost:6379";
 
-using var cache = new RedisCache(new RedisCacheOptions { Configuration = server });
+using var cache = new RedisCache(new RedisCacheOptions
+{
+    Configuration = server,
+    // キーの先頭に付ける名前。同じRedisにある、ほかのアプリの値を上書きしないようにする。
+    InstanceName = "samples-dotnet:"
+});
 
 // セットとゲット
 const string expected = "Hello world";

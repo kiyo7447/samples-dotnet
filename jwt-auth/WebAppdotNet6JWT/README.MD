@@ -1,6 +1,8 @@
 ﻿# 
 [参考サイト](https://www.c-sharpcorner.com/article/jwt-token-authentication-and-authorizations-in-net-core-6-0-web-api/)
 
+> 以下は、2021年に.NET 6で作ったときの記録です。現在の応答の項目や使い方は、[上位のREADME](../README.md)と `/swagger` を参照してください。
+
 # 成功
 ```Text
 HTTP Status 200	

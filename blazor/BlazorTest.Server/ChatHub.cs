@@ -13,6 +13,11 @@ namespace BlazorTest.Server
 		public Task PostMessage(SimpleMessage msg)
 		{
 			Debug.WriteLine("class:ChatHubのPostMessage()が呼び出されました。");
+			if (msg is null)
+			{
+				//そのまま配信すると、受信した全員の画面でエラーになる。
+				throw new HubException("メッセージを指定してください。");
+			}
 			return Clients.All.SendAsync("AddMessage", msg);
 		}
     }

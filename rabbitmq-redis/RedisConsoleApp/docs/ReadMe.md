@@ -1,4 +1,4 @@
 ﻿# Docker Command
-docker run -p 6379:6379 --name some-redis -d redis
+docker run -p 127.0.0.1:6379:6379 --name some-redis -d redis
 
 

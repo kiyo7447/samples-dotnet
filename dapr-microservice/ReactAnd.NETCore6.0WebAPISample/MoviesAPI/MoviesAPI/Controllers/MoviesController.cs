@@ -60,19 +60,24 @@ namespace MoviesAPI.Controllers
 				return NotFound();
 			}
 			_movieContext.Entry(current).CurrentValues.SetValues(movie);
-			await _movieContext.SaveChangesAsync();
+			try
+			{
+				await _movieContext.SaveChangesAsync();
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				// 取得した後に、ほかの要求が削除した。
+				return NotFound();
+			}
 			return current;
 		}
 
 		[HttpDelete("{id}")]
 		public async Task<IActionResult> DeleteMovie(Guid id)
 		{
-			
-			var movie = await _movieContext.MoviesList.FindAsync(id);
-			if (movie == null) return NotFound();
-			_movieContext.MoviesList.Remove(movie);
-			await _movieContext.SaveChangesAsync();
-			return NoContent();
+			// 1回のSQLで削除する。取得してから削除すると、同時に削除されたときにエラーになる。
+			var count = await _movieContext.MoviesList.Where(m => m.Id == id).ExecuteDeleteAsync();
+			return count == 0 ? NotFound() : NoContent();
 		}
 	}
 }

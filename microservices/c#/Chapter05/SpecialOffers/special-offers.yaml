@@ -24,7 +24,8 @@ kind: Service
 metadata:
   name: special-offers
 spec:
-  type: LoadBalancer
+  # 認証がないため、クラスターの外には公開しない。手元からはkubectl port-forwardで接続する。
+  type: ClusterIP
   ports:
     - name: special-offers
       port: 5002

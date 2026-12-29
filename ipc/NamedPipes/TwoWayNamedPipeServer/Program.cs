@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Pipes;
 using System.Text;
 
@@ -19,8 +20,10 @@ while (await reader.ReadLineAsync() is { } message)
 {
     Console.WriteLine($"クライアントから受信: {message}");
 
-    // 受け取ったメッセージを逆順にして返す。
-    await writer.WriteLineAsync($"サーバーからの応答: {string.Concat(message.Reverse())}");
+    // 受け取ったメッセージを逆順にして返す。絵文字などは複数のcharでできているため、見た目の1文字ごとに分ける。
+    var reversed = string.Concat(StringInfo.ParseCombiningCharacters(message).Reverse()
+        .Select(index => StringInfo.GetNextTextElement(message, index)));
+    await writer.WriteLineAsync($"サーバーからの応答: {reversed}");
 
     if (message == "終了")
     {

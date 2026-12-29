@@ -33,7 +33,8 @@ namespace WebApiApp.Middlewarre
         }
         private static Task HandleExceptionMessageAsync(HttpContext context, Exception exception)
         {
-            int statusCode = (exception is ApplicationException) ? 220 : (int)HttpStatusCode.InternalServerError;
+            // 2xxを返すと、呼び出し側は成功と判断する。業務エラーは400で返す。
+            int statusCode = (exception is ApplicationException) ? (int)HttpStatusCode.BadRequest : (int)HttpStatusCode.InternalServerError;
             //context.Response.ContentType = "application/json";
 
 

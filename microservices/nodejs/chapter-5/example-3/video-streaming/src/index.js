@@ -14,12 +14,17 @@ const RABBIT = process.env.RABBIT;
 //
 function connectRabbit() {
 
-    console.log(`Connecting to RabbitMQ server at ${RABBIT}.`);
+    console.log(`Connecting to RabbitMQ server at ${new URL(RABBIT).host}.`); // 接続文字列にはパスワードが含まれるため、ホストだけを出力する。
 
     return amqp.connect(RABBIT) // Connect to the RabbitMQ server.
         .then(connection => {
             console.log("Connected to RabbitMQ.");
             return connection.createChannel(); // Create a RabbitMQ messaging channel.
+        })
+        .then(messageChannel => {
+            // historyより先に起動しても、送ったメッセージが失われないように、ここでもキューを作る。
+            return messageChannel.assertQueue("viewed", {})
+                .then(() => messageChannel);
         });
 }
 
@@ -31,7 +36,7 @@ function sendViewedMessage(messageChannel, videoPath) {
 
     const msg = { videoPath: videoPath };
     const jsonMsg = JSON.stringify(msg);
-    messageChannel.publish("", "viewed", Buffer.from(jsonMsg)); // Publish message to the "viewed" queue.
+    messageChannel.publish("", "viewed", Buffer.from(jsonMsg), { persistent: true }); // Publish message to the "viewed" queue.
 }
 
 //

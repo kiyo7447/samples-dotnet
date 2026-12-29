@@ -2,6 +2,7 @@ namespace ShoppingCart.ShoppingCart
 {
   using Microsoft.Data.SqlClient;
   using System;
+  using System.Collections.Generic;
   using System.Linq;
   using System.Threading.Tasks;
   using Dapper;
@@ -10,7 +11,8 @@ namespace ShoppingCart.ShoppingCart
   public interface IShoppingCartStore
   {
     Task<ShoppingCart>Get(int userId);
-    Task Save(ShoppingCart shoppingCart);
+    /// <summary>変更した商品だけを保存し、実際に追加された商品を返す。</summary>
+    Task<IReadOnlyList<ShoppingCartItem>> Save(ShoppingCart shoppingCart);
   }
 
   public class ShoppingCartStore : IShoppingCartStore
@@ -49,50 +51,63 @@ where cart.UserId=@UserId";
             new Money(x.Currency, x.Amount))));
     }
 
-    private const string InsertShoppingCartSql =
-@"insert into ShoppingCart (UserId) OUTPUT inserted.ID VALUES (@UserId)";
+    // カートがなければ作り、IDを返す。カートの行をロックするため、同じユーザーの保存は1件ずつ順番に進む。
+    private const string EnsureShoppingCartSql =
+@"insert into ShoppingCart (UserId)
+select @UserId where not exists (select 1 from ShoppingCart with (updlock, holdlock) where UserId=@UserId);
+select ID from ShoppingCart where UserId=@UserId;";
 
-    private const string DeleteAllForShoppingCartSql =
-@"delete item from ShoppingCartItem item
-inner join ShoppingCart cart on item.ShoppingCartId = cart.ID
-where cart.UserId=@UserId";
+    private const string RemoveFromShoppingCartSql =
+@"delete from ShoppingCartItem
+where ShoppingCartId=@ShoppingCartId and ProductCatalogId in @ProductCatalogueIds";
 
-    private const string AddAllForShoppingCartSql =
+    private const string AddToShoppingCartSql =
 @"insert into ShoppingCartItem
 (ShoppingCartId, ProductCatalogId, ProductName,
 ProductDescription, Amount, Currency)
-values
-(@ShoppingCartId, @ProductCatalogueId, @ProductName,
-@ProductDescription, @Amount, @Currency)";
+select @ShoppingCartId, @ProductCatalogueId, @ProductName,
+@ProductDescription, @Amount, @Currency
+where not exists (
+  select 1 from ShoppingCartItem
+  where ShoppingCartId=@ShoppingCartId and ProductCatalogId=@ProductCatalogueId)";
 
-    public async Task Save(ShoppingCart shoppingCart)
+    // 全件を消して書き直すと、同時に届いた別の要求が追加した商品まで消える。
+    // そのため、このカートに加えた変更だけを反映する。
+    public async Task<IReadOnlyList<ShoppingCartItem>> Save(ShoppingCart shoppingCart)
     {
       await using var conn = new SqlConnection(this.connectionString);
       await conn.OpenAsync();
-      await using (var tx = conn.BeginTransaction())
-      {
-        var shoppingCartId =
-          shoppingCart.Id ?? await conn.QuerySingleAsync<int>(InsertShoppingCartSql, new {shoppingCart.UserId}, tx);
+      await using var tx = conn.BeginTransaction();
 
+      var shoppingCartId = await conn.QuerySingleAsync<int>(EnsureShoppingCartSql, new {shoppingCart.UserId}, tx);
+
+      if (shoppingCart.RemovedProductIds.Count > 0)
         await conn.ExecuteAsync(
-          DeleteAllForShoppingCartSql,
-          new {UserId = shoppingCart.UserId},
+          RemoveFromShoppingCartSql,
+          new {ShoppingCartId = shoppingCartId, ProductCatalogueIds = shoppingCart.RemovedProductIds},
           tx);
-        await conn.ExecuteAsync(
-          AddAllForShoppingCartSql,
-          shoppingCart.Items.Select(x =>
-            new
-            {
-              shoppingCartId,
-              x.ProductCatalogueId,
-              Productdescription = x.Description,
-              x.ProductName,
-              x.Price.Amount,
-              x.Price.Currency
-            }),
+
+      var added = new List<ShoppingCartItem>();
+      foreach (var item in shoppingCart.AddedItems)
+      {
+        var count = await conn.ExecuteAsync(
+          AddToShoppingCartSql,
+          new
+          {
+            ShoppingCartId = shoppingCartId,
+            item.ProductCatalogueId,
+            item.ProductName,
+            ProductDescription = item.Description,
+            item.Price.Amount,
+            item.Price.Currency
+          },
           tx);
-        await tx.CommitAsync();
+        if (count > 0)
+          added.Add(item);
       }
+
+      await tx.CommitAsync();
+      return added;
     }
   }
 }

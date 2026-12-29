@@ -30,28 +30,40 @@ namespace BlazorTest.Server.Controllers
             });
         }
 
+        //一覧と1件の取得で、同じデータを返す。
+        private static Employee[] CreateSamples() => new[]
+        {
+            new Employee { Id = 1, Code = "000001" },
+            new Employee { Id = 2, Code = "000002" },
+            new Employee { Id = 3, Code = "000003" },
+        };
+
         //get api/Employee/Get
         [HttpGet("[action]")]
         public async Task<IEnumerable<Employee>> Get()
         {
 			await Task.Delay(1000);
-            return new Employee[] { new Employee {Id = 1, Code = "000002" } ,new Employee {Id = 2, Code = "000003" } };
+            return CreateSamples();
         }
        
         //get api/Employee/Get/000001
         [HttpGet("[action]/{code}")]
-        public Employee Get(string code)
+        public ActionResult<Employee> Get(string code)
         {
-            return new Employee { Id = 1, Code = code };
+            var employee = CreateSamples().FirstOrDefault(e => e.Code == code);
+            return employee is null ? NotFound() : employee;
         }
 
         [HttpPost("[action]")]
         public async Task<ActionResult<IEnumerable<Employee>>> Update([FromBody] List<Employee> employees)
         {
-            if (employees is null || employees.Count == 0)
+            if (employees is null || employees.Count == 0 || employees.Contains(null))
             {
                 return BadRequest("従業員を1件以上指定してください。");
             }
+
+            //エラーはサーバーで調べ直す。送られた値がnullでも動くように、空の辞書を用意する。
+            employees.ForEach(e => e.ErrorMessage ??= new Dictionary<string, string>());
 
             //パラメータの表示
             employees.All(e => {

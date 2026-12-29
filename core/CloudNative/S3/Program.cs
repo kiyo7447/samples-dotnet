@@ -15,7 +15,8 @@ using var client = new AmazonS3Client(accessKey, secretKey, new AmazonS3Config
 });
 
 const string bucketName = "bucket03";
-const string key = "TextFile.txt";
+// ほかのファイルを上書きしないように、サンプル専用のフォルダーに置く。
+const string key = "samples-dotnet/TextFile.txt";
 
 // バケットを作成する
 if (await AmazonS3Util.DoesS3BucketExistV2Async(client, bucketName))

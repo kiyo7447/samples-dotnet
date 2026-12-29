@@ -25,6 +25,20 @@
 2. `ShoppingCart/databse-scripts/create-shopping-cart-db.sql` を実行して、データベースを作成します。
 3. 接続文字列を環境変数 `ConnectionStrings__ShoppingCart` に設定し、`ProductCatalog` と `ShoppingCart` を起動します。
 
+## Kubernetesへの配置
+
+`Chapter03` と `Chapter05` のAPIには認証がないため、Serviceはクラスターの外に公開しない設定（`ClusterIP`）にしています。手元からは次のように接続します。
+
+```sh
+kubectl port-forward service/shopping-cart 5000:5000
+kubectl port-forward service/loyalty-program 5001:5001
+kubectl port-forward service/special-offers 5002:5002
+```
+
+`Chapter05` の `EventConsumer` は、読み終えた位置を保存しない仮の実装です。実行するたびに、先頭から100件未満のイベントだけを読みます。
+
+## `Chapter06` のイベントの保存先
+
 設定 `EventStore=KurrentDB` を指定すると、イベントの保存先をKurrentDB（旧EventStoreDB）に切り替えます。
 
 ## 確認していないこと

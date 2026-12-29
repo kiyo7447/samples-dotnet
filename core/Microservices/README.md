@@ -3,12 +3,13 @@
 ```
 #Databaseの作成（SQL Server）
 docker pull mcr.microsoft.com/mssql/server
-docker run -e 'ACCEPT_EULA=Y' -e 'SA_PASSWORD=P@ssw0rd' -p 1433:1433 -d mcr.microsoft.com/mssql/server
+# パスワードは環境変数 MSSQL_SA_PASSWORD に設定しておく。ほかの端末から接続できないように、127.0.0.1に限定する。
+docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD -p 127.0.0.1:1433:1433 -d mcr.microsoft.com/mssql/server
 
 docker ps
 
 CONTAINER ID        IMAGE                            COMMAND                  CREATED             STATUS              PORTS                      NAMES
-3388b710892f        mcr.microsoft.com/mssql/server   "/opt/mssql/bin/perm…"   52 minutes ago      Up 52 minutes       0.0.0.0:1433->1433/tcp     friendly_bell
+3388b710892f        mcr.microsoft.com/mssql/server   "/opt/mssql/bin/perm…"   52 minutes ago      Up 52 minutes       127.0.0.1:1433->1433/tcp     friendly_bell
 
 select @@VERSION
 -- Microsoft SQL Server 2019 (RTM-CU10) (KB5001090) - 15.0.4123.1 (X64)

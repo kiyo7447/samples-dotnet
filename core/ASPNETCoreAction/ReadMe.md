@@ -1,30 +1,25 @@
-# ASPNETCore Action1 
+# ASPNETCore Action1
 ## 作成方法
 
 ```
-#.NETCLIを使用した新しいRazorPageアプリケーションの作成
+#.NET CLIを使用した新しいMVCアプリケーションの作成
 dotnet new sln -n ASPNETCoreAction1
 dotnet new mvc -o ASPNETCoreAction1
 dotnet sln add ASPNETCoreAction1
-#.net2.0以前はrestoreが必要
-dotnet restore
+#実行
 dotnet build
-dotnet test
-dotnet run
+dotnet run --project ASPNETCoreAction1
 ```
 
 # ASPNETCore Action2
 ## 作成方法
-dotnet new web -0 ASPNETCoreAction2
+
 ```
-#.NETCLIを使用した新しいRazorPageアプリケーションの作成
+#.NET CLIを使用した新しいRazor Pagesアプリケーションの作成
 dotnet new sln -n ASPNETCoreAction2
 dotnet new webapp -o ASPNETCoreAction2
 dotnet sln add ASPNETCoreAction2
 #実行
 dotnet build
-dotnet test
-dotnet run
+dotnet run --project ASPNETCoreAction2
 ```
-
-
