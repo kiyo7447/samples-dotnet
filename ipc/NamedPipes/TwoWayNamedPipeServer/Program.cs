@@ -1,38 +1,31 @@
-﻿using System;
-using System.IO;
 using System.IO.Pipes;
 using System.Text;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+// リダイレクトしたときも日本語が化けないように、入出力をUTF-8にする。
+Console.OutputEncoding = Encoding.UTF8;
 
-// サーバーサイド
-using (NamedPipeServerStream pipeServer = new NamedPipeServerStream("testpipe"))
+// 双方向の通信。一方向のサンプルと混ざらないように、パイプの名前を分ける。
+await using var pipeServer = new NamedPipeServerStream("testpipe-twoway", PipeDirection.InOut);
+
+Console.WriteLine("NamedPipeServer がクライアントの接続を待っています...");
+await pipeServer.WaitForConnectionAsync();
+Console.WriteLine("クライアントが接続しました。");
+
+using var reader = new StreamReader(pipeServer, leaveOpen: true);
+await using var writer = new StreamWriter(pipeServer, leaveOpen: true) { AutoFlush = true };
+
+// クライアントが切断すると、ReadLineAsyncはnullを返す。
+while (await reader.ReadLineAsync() is { } message)
 {
-    Console.WriteLine("NamedPipeServer がクライアントの接続を待っています...");
-    pipeServer.WaitForConnection();
+    Console.WriteLine($"クライアントから受信: {message}");
 
-    Console.WriteLine("クライアントが接続しました。");
-    using (StreamWriter sw = new StreamWriter(pipeServer))
-    using (StreamReader sr = new StreamReader(pipeServer))
+    // 受け取ったメッセージを逆順にして返す。
+    await writer.WriteLineAsync($"サーバーからの応答: {string.Concat(message.Reverse())}");
+
+    if (message == "終了")
     {
-        sw.AutoFlush = true;
-
-        while (true)
-        {
-            string messageFromClient = sr.ReadLine();
-            Console.WriteLine($"クライアントから受信: {messageFromClient}");
-
-            string response = $"サーバーからの応答: {messageFromClient}";
-            sw.WriteLine(new string(response.Reverse().ToArray()));
-
-            if (messageFromClient == "終了")
-            {
-                break;
-            }
-        }
+        break;
     }
 }
 
 Console.WriteLine("サーバーが終了しました。");
-

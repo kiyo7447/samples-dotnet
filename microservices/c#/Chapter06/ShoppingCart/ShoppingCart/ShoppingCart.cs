@@ -3,6 +3,7 @@ namespace ShoppingCart.ShoppingCart
   using System;
   using System.Collections.Generic;
   using System.Linq;
+  using System.Threading.Tasks;
   using EventFeed;
 
   public class ShoppingCart
@@ -22,11 +23,11 @@ namespace ShoppingCart.ShoppingCart
       this.items = new HashSet<ShoppingCartItem>(items);
     }
 
-    public void AddItems(IEnumerable<ShoppingCartItem> shoppingCartItems, IEventStore eventStore)
+    public async Task AddItems(IEnumerable<ShoppingCartItem> shoppingCartItems, IEventStore eventStore)
     {
       foreach (var item in shoppingCartItems)
         if (this.items.Add(item))
-          eventStore.Raise("ShoppingCartItemAdded", new {this.UserId, item });
+          await eventStore.Raise("ShoppingCartItemAdded", new {this.UserId, item });
     }
 
     public void RemoveItems(int[] productCatalogueIds, IEventStore eventStore) =>

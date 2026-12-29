@@ -1,83 +1,74 @@
-﻿using DiskQueue;
-using Microsoft.AspNetCore.Mvc.Routing;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Diagnostics;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using DiskQueue;
 
-namespace GrpcGreeter.HostedServices
+namespace GrpcGreeter.HostedServices;
+
+/// <summary>たまったメッセージを、一定の間隔でまとめてファイルのキューへ書く。</summary>
+public class PersistentQueueHostedService(
+	MessageBuffer buffer,
+	IConfiguration configuration,
+	ILogger<PersistentQueueHostedService> logger) : BackgroundService
 {
-	public class PersistentQueueHostedService : IHostedService, IDisposable
+	private readonly string queuePath = QueuePath.Resolve(configuration["QueuePath"]);
+
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
-		private int executionCount = 0;
-		private readonly ILogger<PersistentQueueHostedService> _logger;
-		private Timer _timer;
+		logger.LogInformation("永続化を開始します。QueuePath={QueuePath}", queuePath);
 
-		public PersistentQueueHostedService(ILogger<PersistentQueueHostedService> logger)
+		// PeriodicTimerは前回の処理が終わるまで次を始めないため、処理が重ならない。
+		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+		try
 		{
-			_logger = logger;
-		}
-
-		public Task StartAsync(CancellationToken stoppingToken)
-		{
-			_logger.LogInformation("Timed Hosted Service running.");
-
-			_timer = new Timer(DoWork, null, TimeSpan.Zero,
-				TimeSpan.FromSeconds(3));
-
-			return Task.CompletedTask;
-		}
-
-		private void DoWork(object state)
-		{
-			var count = Interlocked.Increment(ref executionCount);
-
-			if (GreeterService.MessageQueue.Count > 0)
+			while (await timer.WaitForNextTickAsync(stoppingToken))
 			{
-				var start = Environment.TickCount;
-				var cnt = 0;
-				var byteCount = 0;
-				using (var queue = PersistentQueue.WaitFor("queue_a", TimeSpan.FromSeconds(30)))
-				using (var session = queue.OpenSession())
-				{
-					//スレッドセーフではないので、
-					lock (GreeterService.MessageQueue.SyncRoot)
-					{
-						while (GreeterService.MessageQueue.Count > 0)
-						{
-							var data = Encoding.UTF8.GetBytes((string)GreeterService.MessageQueue.Dequeue());
-							byteCount += data.Length;
-							session.Enqueue(data); ;
-							cnt++;
-						}
-					}
-					session.Flush();
-					_logger.LogInformation($"データの永続化, 処理メッセージ数={cnt:N0}, データ量={byteCount:N0}byte, 処理時間={Environment.TickCount - start:N0}ms");
-
-				}
-
+				Persist();
 			}
-			_logger.LogInformation(
-				"Timed Hosted Service is working. Count: {Count}", count);
 		}
-
-		public Task StopAsync(CancellationToken stoppingToken)
+		catch (OperationCanceledException)
 		{
-			_logger.LogInformation("Timed Hosted Service is stopping.");
-
-			_timer?.Change(Timeout.Infinite, 0);
-
-			return Task.CompletedTask;
-		}
-
-		public void Dispose()
-		{
-			_timer?.Dispose();
+			// 停止の要求
 		}
 	}
 
+	public override async Task StopAsync(CancellationToken cancellationToken)
+	{
+		await base.StopAsync(cancellationToken);
+		// 停止する前に、残りのメッセージを書き出す。
+		Persist();
+	}
+
+	private void Persist()
+	{
+		var messages = buffer.TakeAll();
+		if (messages.Count == 0)
+		{
+			return;
+		}
+
+		var start = Stopwatch.GetTimestamp();
+		var byteCount = 0;
+		try
+		{
+			using var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(30));
+			using var session = queue.OpenSession();
+			foreach (var message in messages)
+			{
+				var data = Encoding.UTF8.GetBytes(message);
+				byteCount += data.Length;
+				session.Enqueue(data);
+			}
+			session.Flush();
+		}
+		catch (Exception ex)
+		{
+			// 書き込めなかったメッセージは戻して、次の周期でやり直す。
+			messages.ForEach(buffer.Add);
+			logger.LogError(ex, "データの永続化に失敗しました。次の周期で再試行します。件数={Count}", messages.Count);
+			return;
+		}
+
+		logger.LogInformation("データの永続化, 処理メッセージ数={Count:N0}, データ量={Bytes:N0}byte, 処理時間={Elapsed:N0}ms",
+			messages.Count, byteCount, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+	}
 }

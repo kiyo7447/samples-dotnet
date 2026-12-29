@@ -2,6 +2,7 @@
 using EntityFrameworkCoreWebApplication.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,9 +22,9 @@ namespace EntityFrameworkCoreWebApplication.Controllers
         }
 
         [HttpGet]
-        public IList<UserGroup> Get()
+        public async Task<IList<UserGroup>> Get()
         {
-            return (this.myDbContext.UserGroups.ToList());
+            return await this.myDbContext.UserGroups.AsNoTracking().ToListAsync();
         }
     }
 }

@@ -13,10 +13,7 @@ namespace BlazorTest.Shared
 
         public int MaxLength { get; set; } = 0;
 
-        public override string ToString()
-        {
-            throw new NotImplementedException();
-        }
+        public override string ToString() => InputValue;
 
         public override string Validate()
         {

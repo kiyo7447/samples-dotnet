@@ -1,39 +1,35 @@
-﻿using System;
 using Confluent.Kafka;
-
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
 
 var config = new ProducerConfig
 {
-    BootstrapServers = "localhost:9092"
+    BootstrapServers = args.FirstOrDefault() ?? "localhost:9092",
+    // docker-compose.ymlはIPv4だけで待ち受ける。localhostをIPv6として試すと、接続が遅れるか失敗する。
+    BrokerAddressFamily = BrokerAddressFamily.V4,
+    // すべての複製に書き込まれるまで待ち、再送による重複も防ぐ。
+    EnableIdempotence = true
 };
 
-using (var producer = new ProducerBuilder<Null, string>(config).Build())
+using var producer = new ProducerBuilder<Null, string>(config).Build();
+
+var failed = 0;
+for (var i = 0; i < 100; i++)
 {
-    for (int i = 0; i < 100; ++i)
+    // Produceは送信を待たない。結果は、配信レポートで受け取る。
+    producer.Produce("test-topic", new Message<Null, string> { Value = $"メッセージ {i}" }, report =>
     {
-        var messageValue = $"メッセージ {i}";
-        try
+        if (report.Error.IsError)
         {
-
-            producer.Produce("test-topic", new Message<Null, string> { Value = messageValue }, deliveryReport =>
-             {
-                 if (deliveryReport.Error.Code == ErrorCode.NoError)
-                 {
-                     Console.WriteLine($"メッセージを送信しました: {deliveryReport.Value}");
-                 }
-                 else
-                 {
-                     Console.WriteLine($"エラーが発生しました: {deliveryReport.Error.Reason}");
-                 }
-             });
+            Interlocked.Increment(ref failed);
+            Console.WriteLine($"エラーが発生しました: {report.Error.Reason}");
         }
-        catch (ProduceException<Null, string> e)
+        else
         {
-            Console.WriteLine($"エラーが発生しました: {e.Error.Reason}");
+            Console.WriteLine($"メッセージを送信しました: {report.Value}");
         }
-    }
-
-    producer.Flush(TimeSpan.FromSeconds(10));
+    });
 }
+
+// 終了する前に、すべての送信が終わるまで待つ。
+var remaining = producer.Flush(TimeSpan.FromSeconds(10));
+Console.WriteLine($"完了: 失敗={failed}, 未送信={remaining}");
+return failed + remaining == 0 ? 0 : 1;

@@ -7,6 +7,7 @@ namespace ShoppingCart
   using System.Net.Http.Headers;
   using System.Text.Json;
   using System.Threading.Tasks;
+  using Microsoft.Extensions.Configuration;
   using ShoppingCart;
 
   public interface IProductCatalogClient
@@ -17,12 +18,11 @@ namespace ShoppingCart
   public class ProductCatalogClient : IProductCatalogClient
   {
     private readonly HttpClient client;
-    private static readonly string ProductCatalogueBaseUrl =  @"https://git.io/JeHiE";
     private static readonly string GetProductPathTemplate = "?productIds=[{0}]";
 
-    public ProductCatalogClient(HttpClient client)
+    public ProductCatalogClient(HttpClient client, IConfiguration configuration)
     {
-      client.BaseAddress = new Uri(ProductCatalogueBaseUrl);
+      client.BaseAddress = new Uri(configuration["ProductCatalogUrl"]!);
       client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
       this.client = client;
     }

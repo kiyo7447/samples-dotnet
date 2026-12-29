@@ -1,26 +1,32 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.ResponseCompression;
 
-namespace StaticContentSiteASPNETCoreFullPerformance
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRazorPages();
+
+// 動的に作るHTMLを圧縮する。静的ファイルは、MapStaticAssetsが発行時に圧縮したものを配信する。
+builder.Services.AddResponseCompression(options =>
 {
-	public class Program
-	{
-		public static void Main(string[] args)
-		{
-			CreateHostBuilder(args).Build().Run();
-		}
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
 
-		public static IHostBuilder CreateHostBuilder(string[] args) =>
-			Host.CreateDefaultBuilder(args)
-				.ConfigureWebHostDefaults(webBuilder =>
-				{
-					webBuilder.UseStartup<Startup>();
-				});
-	}
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
 }
+
+app.UseHttpsRedirection();
+app.UseResponseCompression();
+app.UseRouting();
+app.UseAuthorization();
+
+// ビルド時にファイル名へハッシュを付け、長期間のキャッシュとETagを有効にする。
+app.MapStaticAssets();
+app.MapRazorPages().WithStaticAssets();
+
+app.Run();

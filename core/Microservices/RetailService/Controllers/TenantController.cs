@@ -14,14 +14,19 @@ namespace RetailService.Controllers
         private readonly ILogger<TenantController> _logger;
         private readonly IEnumerable<ITenantEvent> _tenantEvent;
         public TenantController(
-            IEnumerable<ITenantEvent> tenantEvent)
+            IEnumerable<ITenantEvent> tenantEvent,
+			ILogger<TenantController> logger)
         {
             _tenantEvent = tenantEvent;
+			_logger = logger;
         }
         [HttpPost("add")]
         public IActionResult AddTenant(string tenantCd)
         {
-            _tenantEvent.All(e => {e.AddTenant(tenantCd); return true;});
+            foreach (var tenantEvent in _tenantEvent)
+			{
+				tenantEvent.AddTenant(tenantCd);
+			}
             return Ok();
         }
         [HttpPost("remove")]
@@ -33,9 +38,9 @@ namespace RetailService.Controllers
 			{                
                 try
                 {
-                    _logger.LogInformation("法人追加処理の開始。{type.FullName}{tenantCd}", tenantEvent?.GetType().FullName, tenantCd);
+                    _logger.LogInformation("法人削除処理の開始。{type.FullName}{tenantCd}", tenantEvent?.GetType().FullName, tenantCd);
 					tenantEvent.RemoveTenant(tenantCd);
-                    _logger.LogInformation("法人追加処理の終了。{type.FullName}{tenantCd}", tenantEvent?.GetType().FullName, tenantCd);
+                    _logger.LogInformation("法人削除処理の終了。{type.FullName}{tenantCd}", tenantEvent?.GetType().FullName, tenantCd);
                 }
                 catch (Exception ex)
 				{

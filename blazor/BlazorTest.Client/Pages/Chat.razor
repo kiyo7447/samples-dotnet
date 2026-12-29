@@ -1,0 +1,76 @@
+@page "/chat"
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.SignalR.Client
+
+<h1>Chat</h1>
+
+<p>
+    <input type="text" @bind="simpleMessage.Name" class="form-control" aria-label="名前" /><br />
+    <input type="text" @bind="simpleMessage.Message" class="form-control" aria-label="発言" /><br />
+    <button class="btn btn-primary" @onclick="発言" disabled="@(!IsConnected)">はつげん</button>
+    <span>@(IsConnected ? "接続中" : "未接続")</span>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>時刻</th>
+            <th>名前</th>
+            <th>発言</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var message in Enumerable.Reverse(messages))
+        {
+            <tr>
+                <td>@message.DateTime.ToString("HH:mm:ss")</td>
+                <td>@message.Name</td>
+                <td>@message.Message</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    SimpleMessage simpleMessage = new SimpleMessage { Name = "abe", Message = "こんにちは" };
+    List<SimpleMessage> messages = new List<SimpleMessage>();
+    HubConnection connection;
+
+    bool IsConnected => connection?.State == HubConnectionState.Connected;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // 以前はJavaScriptを経由していたが、C#のクライアントから直接接続できる。
+        connection = new HubConnectionBuilder()
+            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        connection.On<SimpleMessage>("AddMessage", message =>
+        {
+            messages.Add(message);
+            return InvokeAsync(StateHasChanged);
+        });
+        connection.Reconnecting += _ => InvokeAsync(StateHasChanged);
+        connection.Reconnected += _ => InvokeAsync(StateHasChanged);
+        connection.Closed += _ => InvokeAsync(StateHasChanged);
+
+        await connection.StartAsync();
+    }
+
+    // C#のメソッド名には、日本語も使える。
+    async Task 発言()
+    {
+        simpleMessage.DateTime = DateTime.Now;
+        await connection.SendAsync("PostMessage", simpleMessage);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (connection is not null)
+        {
+            await connection.DisposeAsync();
+        }
+    }
+}

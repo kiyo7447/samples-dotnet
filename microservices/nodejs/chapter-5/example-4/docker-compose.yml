@@ -1,19 +1,18 @@
-version: '3'
 services:
 
   db:
-    image: mongo:4.2.8
+    image: mongo:8
     container_name: db
     ports:
-      - "4000:27017"
+      - "127.0.0.1:4000:27017"
     restart: always
 
   rabbit:
-    image: rabbitmq:3.8.5-management
+    image: rabbitmq:4-management
     container_name: rabbit
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     restart: always
 
   video-streaming:
@@ -27,7 +26,7 @@ services:
       - ./video-streaming/src:/usr/src/app/src:z
       - ./video-streaming/videos:/usr/src/app/videos:z
     ports:
-      - "4001:80"
+      - "127.0.0.1:4001:80"
     environment:
       - PORT=80
       - RABBIT=amqp://guest:guest@rabbit:5672
@@ -46,7 +45,7 @@ services:
       - /tmp/history/npm-cache:/root/.npm:z
       - ./history/src:/usr/src/app/src:z
     ports:
-     - "4002:80"
+     - "127.0.0.1:4002:80"
     environment:
       - PORT=80
       - RABBIT=amqp://guest:guest@rabbit:5672
@@ -68,7 +67,7 @@ services:
       - /tmp/recommendations/npm-cache:/root/.npm:z
       - ./recommendations/src:/usr/src/app/src:z
     ports:
-     - "4003:80"
+     - "127.0.0.1:4003:80"
     environment:
       - PORT=80
       - RABBIT=amqp://guest:guest@rabbit:5672

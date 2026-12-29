@@ -1,24 +1,14 @@
-﻿using GraphQLWebApplication.DbContexts;
+using GraphQLWebApplication.DbContexts;
 using GraphQLWebApplication.Models;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
-namespace GraphQLWebApplication.GraphQL
+namespace GraphQLWebApplication.GraphQL;
+
+public class EmployeeRepository(GraphQLTestContext context) : IEmployeeRepository
 {
-    public class EmployeeRepository : IEmployeeRepository
-    {
-        private readonly GraphQLTestContext _context;
-        public EmployeeRepository(GraphQLTestContext context)
-        {
-            _context = context;
-        }
+    public Task<List<Employee>> GetEmployeesAsync(CancellationToken cancellationToken) =>
+        context.Employees.AsNoTracking().OrderBy(e => e.Id).ToListAsync(cancellationToken);
 
-        public Task<List<Employee>> GetEmployees()
-        {
-            return _context.Employees.ToListAsync();
-        }
-    }
+    public Task<Employee?> GetEmployeeAsync(int id, CancellationToken cancellationToken) =>
+        context.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
 }

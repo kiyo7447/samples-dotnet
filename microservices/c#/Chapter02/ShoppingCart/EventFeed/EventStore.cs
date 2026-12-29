@@ -1,6 +1,7 @@
 namespace ShoppingCart.EventFeed
 {
   using System;
+  using System.Collections.Concurrent;
   using System.Collections.Generic;
   using System.Linq;
   using System.Threading;
@@ -14,7 +15,8 @@ namespace ShoppingCart.EventFeed
   public class EventStore : IEventStore
   {
     private static long currentSequenceNumber = 0;
-    private static readonly IList<Event> Database = new List<Event>();
+    // 複数のリクエストから同時に追加できるコレクションを使う。
+    private static readonly ConcurrentQueue<Event> Database = new();
 
     public IEnumerable<Event> GetEvents(
       long firstEventSequenceNumber,
@@ -28,7 +30,7 @@ namespace ShoppingCart.EventFeed
     public void Raise(string eventName, object content)
     {
       var seqNumber = Interlocked.Increment(ref currentSequenceNumber);
-      Database.Add(
+      Database.Enqueue(
         new Event(
           seqNumber,
           DateTimeOffset.UtcNow,

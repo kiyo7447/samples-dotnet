@@ -1,26 +1,41 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using GraphQL;
+using GraphQLWebApplication.DbContexts;
+using GraphQLWebApplication.GraphQL;
+using Microsoft.EntityFrameworkCore;
 
-namespace GraphQLWebApplication
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection を設定してください。");
+builder.Services.AddDbContext<GraphQLTestContext>(options => options.UseMySQL(connectionString));
+builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+
+builder.Services.AddGraphQL(graphql => graphql
+    .AddSchema<EmployeeSchema>()
+    .AddGraphTypes(typeof(EmployeeSchema).Assembly)
+    .AddSystemTextJson()
+    // 例外の詳細は、開発時だけ応答に含める。
+    .AddErrorInfoProvider(options => options.ExposeExceptionDetails = builder.Environment.IsDevelopment()));
+
+builder.Services.AddControllers();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
 {
-	public class Program
-	{
-		public static void Main(string[] args)
-		{
-			CreateHostBuilder(args).Build().Run();
-		}
+    // サンプル用のテーブルとデータを作る。すでにあるときは何もしない。
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<GraphQLTestContext>().Database.EnsureCreatedAsync();
 
-		public static IHostBuilder CreateHostBuilder(string[] args) =>
-			Host.CreateDefaultBuilder(args)
-				.ConfigureWebHostDefaults(webBuilder =>
-				{
-					webBuilder.UseStartup<Startup>();
-				});
-	}
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    app.UseGraphQLGraphiQL("/ui/graphiql");
 }
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.UseGraphQL("/graphql");
+app.MapControllers();
+
+app.Run();

@@ -11,11 +11,15 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "amqplib": "^0.5.6",
-    "express": "^4.17.1",
-    "wait-port": "^0.2.9"
+    "amqplib": "^2.4.5",
+    "express": "^5.3.0",
+    "wait-port": "^1.1.0"
   },
   "devDependencies": {
-    "nodemon": "^1.19.1"
+    "nodemon": "^3.1.15"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
   }
 }

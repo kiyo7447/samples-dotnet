@@ -11,10 +11,23 @@ namespace ConsoleApp.Data
         public DbSet<Student> Students { get; set; }
         public DbSet<Course> Courses { get; set; }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            optionsBuilder.UseSqlServer(@"Server=localhost;Database=SchoolDb;Trusted_Connection=True;");
-        }
+        public SchoolContext()
+		{
+		}
+
+		public SchoolContext(DbContextOptions<SchoolContext> options) : base(options)
+		{
+		}
+
+		protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+		{
+			if (!optionsBuilder.IsConfigured)
+			{
+				// dotnet efで使う既定の接続先。環境変数SCHOOL_DBで変更できる。
+				optionsBuilder.UseSqlServer(Environment.GetEnvironmentVariable("SCHOOL_DB")
+					?? @"Server=localhost;Database=SchoolDb;Trusted_Connection=True;TrustServerCertificate=True;");
+			}
+		}
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

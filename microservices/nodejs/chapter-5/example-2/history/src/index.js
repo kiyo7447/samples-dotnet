@@ -1,9 +1,8 @@
 const express = require("express");
 const mongodb = require("mongodb");
-const bodyParser = require('body-parser');
 
 if (!process.env.DBHOST) {
-    throw new Error("Please specify the databse host using environment variable DBHOST.");
+    throw new Error("Please specify the database host using environment variable DBHOST.");
 }
 
 if (!process.env.DBNAME) {
@@ -31,7 +30,11 @@ function setupHandlers(app, db) {
     const videosCollection = db.collection("videos");
 
     app.post("/viewed", (req, res) => { // Handle the "viewed" message via HTTP POST request.
-        const videoPath = req.body.videoPath; // Read JSON body from HTTP request.
+        const videoPath = req.body?.videoPath; // Read JSON body from HTTP request.
+        if (typeof videoPath !== "string") {
+            res.sendStatus(400);
+            return;
+        }
         videosCollection.insertOne({ videoPath: videoPath }) // Record the "view" in the database.
             .then(() => {
                 console.log(`Added video ${videoPath} to history.`);
@@ -45,8 +48,9 @@ function setupHandlers(app, db) {
     });
 
     app.get("/history", (req, res) => {
-        const skip = parseInt(req.query.skip);
-        const limit = parseInt(req.query.limit);
+        // 指定がないときや数値でないときは、先頭から100件を返す。
+        const skip = Math.max(parseInt(req.query.skip) || 0, 0);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 100, 1), 100);
         videosCollection.find()
             .skip(skip)
             .limit(limit)
@@ -67,13 +71,18 @@ function setupHandlers(app, db) {
 // Start the HTTP server.
 //
 function startHttpServer(db) {
-    return new Promise(resolve => { // Wrap in a promise so we can be notified when the server has started.
+    return new Promise((resolve, reject) => { // Wrap in a promise so we can be notified when the server has started.
         const app = express();
-        app.use(bodyParser.json()); // Enable JSON body for HTTP requests.
+        app.use(express.json()); // Enable JSON body for HTTP requests.
         setupHandlers(app, db);
 
         const port = process.env.PORT && parseInt(process.env.PORT) || 3000;
-        app.listen(port, () => {
+        app.listen(port, err => {
+            // Express 5では、待ち受けに失敗したときもこのコールバックが呼ばれる。
+            if (err) {
+                reject(err);
+                return;
+            }
             resolve(); // HTTP server is listening, resolve the promise.
         });
     });
@@ -94,4 +103,5 @@ main()
     .catch(err => {
         console.error("Microservice failed to start.");
         console.error(err && err.stack || err);
+        process.exit(1); // 接続が残っていても終了する。
     });

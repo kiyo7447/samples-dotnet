@@ -1,17 +1,15 @@
-﻿using System;
-using System.Net.Http;
-using System.Threading.Tasks;
+using System.Net.Http.Json;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+using var client = new HttpClient { BaseAddress = new Uri(args.FirstOrDefault() ?? "http://localhost:5017") };
 
-// クライアントサイド
-using (var client = new HttpClient())
+// 文字列を取得する
+Console.WriteLine(await client.GetStringAsync("/"));
+
+// JSONを取得して、オブジェクトに変換する
+var forecasts = await client.GetFromJsonAsync<WeatherForecast[]>("/WeatherForecast") ?? [];
+foreach (var forecast in forecasts)
 {
-    var response = await client.GetAsync("http://localhost:5017");
-    if (response.IsSuccessStatusCode)
-    {
-        var content = await response.Content.ReadAsStringAsync();
-        Console.WriteLine(content);
-    }
+    Console.WriteLine($"{forecast.Date}: {forecast.TemperatureC}℃ {forecast.Summary}");
 }
+
+record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary);

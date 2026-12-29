@@ -20,6 +20,6 @@ GET http://{{host}}:{{port}}/events?start=0&end=20
 Accept: application/json
 
 ###
-GET http://{{host}}:{{port}}/products?productIds=[1,2,3,4]
+GET http://{{host}}:5100/products?productIds=[1,2,3,4]
 Accept: application/json
 

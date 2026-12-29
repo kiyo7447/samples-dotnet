@@ -1,6 +1,6 @@
 # .NET Core のサンプル集
 
-.NET Core 3.1と.NET 5で、Webアプリ、gRPC、メッセージング、ログ出力などを試したサンプル集です。
+.NETで、Webアプリ、gRPC、メッセージング、ログ出力などを試したサンプル集です。
 
 ## 構成
 
@@ -17,8 +17,17 @@
 
 ## 環境
 
-- .NET Core 3.1 / .NET 5
+.NET 10 SDK。使用するサンプルによって、RabbitMQ、MySQL、SQL Server、S3互換のストレージが必要です。
 
-## 開き方
+## 実行方法
 
-`dotNetCore.sln` をVisual Studioで開きます。データベースなどの接続情報は、自分の環境に合わせて変更してください。
+`dotNetCore.sln` をVisual Studioで開くか、プロジェクトを指定して `dotnet run --project <フォルダ>` で実行します。
+
+| サンプル | 接続先の設定 |
+|---|---|
+| `CloudNative/RabbitMQSend`、`RabbitMQReceive` | `localhost:5672`（guest / guest） |
+| `CloudNative/S3` | 環境変数 `S3_SERVICE_URL`、`S3_ACCESS_KEY`、`S3_SECRET_KEY` |
+| `MySQLWebApp` | `appsettings.json` の `schoolContext`。データベース `mysqlwebapp` と、権限を持つユーザーを先に作成 |
+| `DatabaseSample/DataStore` | 環境変数 `SCHOOL_DB`。`dotnet ef database update` でテーブルを作成 |
+| `GrpcSamples/WebApiApp.GropClient` | 引数で接続先を指定。HTTPSの場合は、先に `dotnet dev-certs https --trust` を実行 |
+| `WindowsServiceSample` | `appsettings.json` の `AppSettings:WatchFolder` |

@@ -2,16 +2,21 @@
 {
   using System;
   using System.Collections.Generic;
-  using System.Data.SqlClient;
+  using Microsoft.Data.SqlClient;
   using System.Text.Json;
   using System.Threading.Tasks;
+  using System.Linq;
   using Dapper;
+  using Microsoft.Extensions.Configuration;
 
   public class SqlEventStore : IEventStore
   {
-    private string connectionString =
-      @"Data Source=localhost;Initial Catalog=ShoppingCart;
-User Id=SA; Password=yourStrong(!)Password";
+    private readonly string connectionString;
+
+    public SqlEventStore(IConfiguration configuration) =>
+      this.connectionString = configuration.GetConnectionString("ShoppingCart") is { Length: > 0 } value
+        ? value
+        : throw new InvalidOperationException("ConnectionStrings:ShoppingCart を設定してください。");
 
     private const string WriteEventSql =
       @"insert into EventStore(Name, OccurredAt, Content) values (@Name, @OccurredAt, @Content)";
@@ -31,20 +36,23 @@ User Id=SA; Password=yourStrong(!)Password";
     }
 
     private const string ReadEventsSql =
-      @"select * from EventStore where ID >= @Start and ID <= @End";
+      @"select ID, OccurredAt, Name, Content from EventStore where ID >= @Start and ID <= @End order by ID";
 
     public async Task<IEnumerable<Event>> GetEvents(
       long firstEventSequenceNumber,
       long lastEventSequenceNumber)
     {
       await using var conn = new SqlConnection(this.connectionString);
-      return await conn.QueryAsync<Event>(
+      var rows = await conn.QueryAsync<EventRow>(
           ReadEventsSql,
           new
           {
             Start = firstEventSequenceNumber,
             End = lastEventSequenceNumber
           });
+      return rows.Select(row =>
+        new Event(row.ID, row.OccurredAt, row.Name, JsonSerializer.Deserialize<JsonElement>(row.Content)));
     }
+    private record EventRow(int ID, DateTimeOffset OccurredAt, string Name, string Content);
   }
 }

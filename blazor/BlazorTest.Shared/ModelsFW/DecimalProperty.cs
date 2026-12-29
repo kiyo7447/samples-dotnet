@@ -43,7 +43,13 @@ namespace BlazorTest.Shared
             if (InputValue.Length > 0)
 
                 if (decimal.TryParse(InputValue, out decimal ret))
+                {
+                    if (PositiveDigit > 0 && Math.Abs(ret) >= (decimal)Math.Pow(10, PositiveDigit))
+                        throw new ApplicationException($"{Facade.NilStr("{0}は、", Name)}整数部を{PositiveDigit}桁以内で入力してください。入力内容={InputValue}");
+                    if (decimal.Round(ret, DecimalDigit) != ret)
+                        throw new ApplicationException($"{Facade.NilStr("{0}は、", Name)}小数部を{DecimalDigit}桁以内で入力してください。入力内容={InputValue}");
                     Decimal = ret;
+                }
                 else
                     throw new ApplicationException($"{Facade.NilStr("{0}を", Name)}数値として解釈できませんでした。入力内容={InputValue}");
 

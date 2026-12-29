@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +30,7 @@ namespace EntityFrameworkCoreWebApplication
 		{
 			//Add MySQL ContextPool
 			string mySqlConnectionStr = Configuration.GetConnectionString("DefaultConnection");
-			services.AddDbContextPool<MyDbContext>(options => options.UseMySql(mySqlConnectionStr, ServerVersion.AutoDetect(mySqlConnectionStr)));
+			services.AddDbContextPool<MyDbContext>(options => options.UseMySQL(mySqlConnectionStr));
 
 			services.AddControllers();
 			services.AddSwaggerGen(c =>

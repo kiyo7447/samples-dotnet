@@ -1,10 +1,9 @@
 const express = require("express");
 const mongodb = require("mongodb");
 const amqp = require('amqplib');
-const bodyParser = require("body-parser");
 
 if (!process.env.DBHOST) {
-    throw new Error("Please specify the databse host using environment variable DBHOST.");
+    throw new Error("Please specify the database host using environment variable DBHOST.");
 }
 
 if (!process.env.DBNAME) {
@@ -63,6 +62,10 @@ function setupHandlers(app, db, messageChannel) {
                 console.log("Acknowledging message was handled.");
                 
                 messageChannel.ack(msg); // If there is no error, acknowledge the message.
+            })
+            .catch(err => {
+                console.error("メッセージの処理に失敗しました。", err);
+                messageChannel.nack(msg, false, false); // 同じエラーを繰り返さないように、キューに戻さない。
             });
     };
 
@@ -83,14 +86,19 @@ function setupHandlers(app, db, messageChannel) {
 //
 // Start the HTTP server.
 //
-function startHttpServer(db, messageChannel) {
-    return new Promise(resolve => { // Wrap in a promise so we can be notified when the server has started.
-        const app = express();
-        app.use(bodyParser.json()); // Enable JSON body for HTTP requests.
-        setupHandlers(app, db, messageChannel);
+async function startHttpServer(db, messageChannel) {
+    const app = express();
+    app.use(express.json()); // Enable JSON body for HTTP requests.
+    await setupHandlers(app, db, messageChannel); // Wait until the message handlers are ready.
 
+    return new Promise((resolve, reject) => { // Wrap in a promise so we can be notified when the server has started.
         const port = process.env.PORT && parseInt(process.env.PORT) || 3000;
-        app.listen(port, () => {
+        app.listen(port, err => {
+            // Express 5では、待ち受けに失敗したときもこのコールバックが呼ばれる。
+            if (err) {
+                reject(err);
+                return;
+            }
             resolve(); // HTTP server is listening, resolve the promise.
         });
     });
@@ -114,4 +122,5 @@ main()
     .catch(err => {
         console.error("Microservice failed to start.");
         console.error(err && err.stack || err);
+        process.exit(1); // 接続が残っていても終了する。
     });

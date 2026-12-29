@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MySQLWebApp.Models;
-using Pomelo.EntityFrameworkCore.MySql.Storage;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,7 +27,7 @@ namespace MySQLWebApp
 		{
 			services.AddRazorPages();
 			string mySqlConnectionStr = Configuration.GetConnectionString("schoolContext");
-			services.AddDbContextPool<SchoolDbContext>(options => options.UseMySql(ServerVersion.AutoDetect(mySqlConnectionStr)));
+			services.AddDbContextPool<SchoolDbContext>(options => options.UseMySQL(mySqlConnectionStr));
 
 			services.AddControllers();
 		}

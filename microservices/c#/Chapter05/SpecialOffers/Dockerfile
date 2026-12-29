@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/core/sdk:3.1 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY . .
 RUN dotnet restore "SpecialOffers.csproj"
@@ -9,8 +9,8 @@ FROM build AS publish
 WORKDIR "/src"
 RUN dotnet publish "SpecialOffers.csproj" -c Release -o /api/publish
 
-FROM mcr.microsoft.com/dotnet/core/aspnet:3.1 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-EXPOSE 80
+EXPOSE 8080
 COPY --from=publish /api/publish ./api
 ENTRYPOINT dotnet api/SpecialOffers.dll

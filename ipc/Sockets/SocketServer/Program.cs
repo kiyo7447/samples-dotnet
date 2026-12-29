@@ -1,30 +1,20 @@
-﻿using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+using var serverSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
-// サーバーサイド
-// TCPソケットを作成
-Socket serverSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-
-// ローカルホストのポート5000にバインド
-serverSocket.Bind(new IPEndPoint(IPAddress.Any, 5000));
-
-// 接続待機開始
+// 同じPCからの接続だけを受け付ける。
+serverSocket.Bind(new IPEndPoint(IPAddress.Loopback, 5000));
 serverSocket.Listen(1);
 Console.WriteLine("サーバーがクライアントの接続を待っています...");
 
-// クライアントからの接続を受け入れる
-Socket clientSocket = serverSocket.Accept();
+using var clientSocket = await serverSocket.AcceptAsync();
 Console.WriteLine("クライアントが接続しました。");
 
-// メッセージを送信
-byte[] message = Encoding.ASCII.GetBytes("Hello, Client!");
-clientSocket.Send(message);
+// SendAsyncは一部だけを送ることがあるため、NetworkStreamですべて送る。
+await using var stream = new NetworkStream(clientSocket);
+await stream.WriteAsync(Encoding.UTF8.GetBytes("Hello, Client! こんにちは。"));
 
-// ソケットを閉じる
-clientSocket.Close();
-serverSocket.Close();
+// 送信が終わったことを相手に伝える。
+clientSocket.Shutdown(SocketShutdown.Send);

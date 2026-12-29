@@ -1,39 +1,18 @@
-﻿using RabbitMQ.Client;
-using System;
 using System.Text;
+using RabbitMQ.Client;
 
-namespace RabbitMQSend
+var factory = new ConnectionFactory { HostName = "localhost" };
+
+await using var connection = await factory.CreateConnectionAsync();
+await using var channel = await connection.CreateChannelAsync();
+
+// RabbitMQ 4.xの新しい版は、durableでもexclusiveでもないキューの作成を拒否する。
+await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
+
+// 1行ずつ送信する。空行または入力の終わりで終了する。
+Console.WriteLine("送信するメッセージを入力してください（空行で終了）。");
+while (Console.ReadLine() is { Length: > 0 } message)
 {
-    class Program
-    {
-        static void Main(string[] args)
-        {
-            Console.WriteLine("Hello World!");
-
-			var factory = new ConnectionFactory() { HostName = "localhost" };
-			using (var connection = factory.CreateConnection())
-			using (var channel = connection.CreateModel())
-			{
-				ConsoleKeyInfo ck = new ConsoleKeyInfo();
-				while (ck.Key != ConsoleKey.E)
-				{
-					channel.QueueDeclare(queue: "hello",
-									 durable: false,
-									 exclusive: false,
-									 autoDelete: false,
-									 arguments: null);
-					string message = $"Hello World!{ck.Key}";
-					var body = Encoding.UTF8.GetBytes(message);
-					channel.BasicPublish(exchange: "",
-									 routingKey: "hello",
-									 basicProperties: null,
-									 body: body);
-					Console.WriteLine(" [x] Sent {0}", message);
-					ck = Console.ReadKey();
-				}
-			}
-
-			Console.WriteLine(" Press [enter] to exit.");
-		}
-    }
+    await channel.BasicPublishAsync(exchange: "", routingKey: "hello", body: Encoding.UTF8.GetBytes(message));
+    Console.WriteLine($" [x] Sent {message}");
 }

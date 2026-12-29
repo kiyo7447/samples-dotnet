@@ -1,0 +1,40 @@
+@page "/geo"
+@inject ExampleJsInterop JsInterop
+@using Microsoft.JSInterop
+
+<h1>Geolocation</h1>
+
+<button class="btn btn-primary" @onclick="GetPosition">現在地を取得</button>
+
+@if (position is not null)
+{
+    <ul>
+        <li>緯度：@position.Latitude</li>
+        <li>経度：@position.Longitude</li>
+        <li>緯度・経度の誤差：@position.Accuracy m</li>
+        <li>高度：@(position.Altitude?.ToString() ?? "不明")</li>
+    </ul>
+}
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@code {
+    GeoPosition position;
+    string error;
+
+    async Task GetPosition()
+    {
+        error = null;
+        try
+        {
+            position = await JsInterop.GetCurrentPosition();
+        }
+        catch (JSException ex)
+        {
+            // メッセージの1行目だけを表示する（2行目以降はスタックトレース）。
+            error = ex.Message.Split('\n')[0];
+        }
+    }
+}

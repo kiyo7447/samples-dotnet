@@ -9,7 +9,7 @@ namespace RetailService
     {
         private readonly RequestDelegate _next;
         static readonly string _version = 
-            FileVersionInfo.GetVersionInfo(System.Reflection.Assembly.GetEntryAssembly().Location).FileVersion;
+            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString();
 
 
         public VersionMiddleware(RequestDelegate next)

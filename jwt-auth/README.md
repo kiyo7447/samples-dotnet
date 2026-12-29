@@ -1,6 +1,6 @@
-# .NET 6 Web API の JWT 認証サンプル
+# ASP.NET Core Web API の JWT 認証サンプル
 
-.NET 6のWeb APIで、JWTトークンによる認証と認可を試したサンプルです。
+ASP.NET CoreのWeb APIで、JWTトークンによる認証と認可を試したサンプルです。
 
 ## 構成
 
@@ -8,13 +8,24 @@
 
 - `Controllers/AccountController.cs`: アカウント関連のAPI
 - `Controllers/WeatherForecastController.cs`: サンプルAPI
+- `Services/UserStore.cs`: ユーザーの一覧とパスワードの検証
 - `JwtHelpers/`: JWT関連の補助処理
 - `Extensions/`: サービス登録の拡張メソッド
 
 ## 環境
 
-- .NET 6
-- Swagger（トークンを指定してAPIを試せます）
+.NET 10 SDK
+
+## 実行方法
+
+```sh
+dotnet run --project WebAppdotNet6JWT
+```
+
+1. `/swagger` を開き、`GetToken` にユーザー名 `Admin`、パスワード `Admin` を指定してトークンを受け取ります。
+2. 「Authorize」にトークンを入力すると、`GetList` を呼び出せます。
+
+開発環境では、署名キーを起動のたびに自動で作ります。それ以外の環境では、32バイト以上のキーを環境変数 `JsonWebTokenKeys__IssuerSigningKey` で指定してください。設定ファイルには書かないでください。
 
 ## 参考
 

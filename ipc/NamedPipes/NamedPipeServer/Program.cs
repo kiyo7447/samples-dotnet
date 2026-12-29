@@ -1,22 +1,15 @@
-﻿using System;
-using System.IO;
 using System.IO.Pipes;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+// サーバーからクライアントへの一方向の通信
+await using var pipeServer = new NamedPipeServerStream("testpipe", PipeDirection.Out);
 
-// サーバーサイド
-using (NamedPipeServerStream pipeServer = new NamedPipeServerStream("testpipe"))
+Console.WriteLine("NamedPipeServer がクライアントの接続を待っています...");
+await pipeServer.WaitForConnectionAsync();
+Console.WriteLine("クライアントが接続しました。");
+
+await using (var writer = new StreamWriter(pipeServer))
 {
-    Console.WriteLine("NamedPipeServer がクライアントの接続を待っています...");
-    pipeServer.WaitForConnection();
-
-    Console.WriteLine("クライアントが接続しました。");
-    using (System.IO.StreamWriter sw = new System.IO.StreamWriter(pipeServer))
-    {
-        sw.AutoFlush = true;        
-        sw.WriteLine("Hello, Named Pipe");
-    }
+    await writer.WriteLineAsync("Hello, Named Pipe");
 }
 
 Console.WriteLine("サーバーが終了しました。");

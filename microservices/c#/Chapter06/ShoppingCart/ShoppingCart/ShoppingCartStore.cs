@@ -1,9 +1,11 @@
 namespace ShoppingCart.ShoppingCart
 {
-  using System.Data.SqlClient;
+  using Microsoft.Data.SqlClient;
+  using System;
   using System.Linq;
   using System.Threading.Tasks;
   using Dapper;
+  using Microsoft.Extensions.Configuration;
 
   public interface IShoppingCartStore
   {
@@ -13,16 +15,19 @@ namespace ShoppingCart.ShoppingCart
 
   public class ShoppingCartStore : IShoppingCartStore
   {
-    private string connectionString =
-      @"Data Source=localhost;Initial Catalog=ShoppingCart;
-User Id=SA; Password=yourStrong(!)Password";
+    private readonly string connectionString;
+
+    public ShoppingCartStore(IConfiguration configuration) =>
+      this.connectionString = configuration.GetConnectionString("ShoppingCart") is { Length: > 0 } value
+        ? value
+        : throw new InvalidOperationException("ConnectionStrings:ShoppingCart を設定してください。");
 
     private const string ReadItemsSql =
       @"
-select ShoppingCart.ID, ProductCatalogId, ProductName, ProductDescription, Currency, Amount 
-from ShoppingCart, ShoppingCartItem
-where ShoppingCartItem.ShoppingCartId = ShoppingCart.ID
-and ShoppingCart.UserId=@UserId";
+select cart.ID, item.ProductCatalogId, item.ProductName, item.ProductDescription, item.Currency, item.Amount
+from ShoppingCart cart
+left join ShoppingCartItem item on item.ShoppingCartId = cart.ID
+where cart.UserId=@UserId";
 
     public async Task<ShoppingCart> Get(int userId)
     {
@@ -35,7 +40,8 @@ and ShoppingCart.UserId=@UserId";
       return new ShoppingCart(
         items.FirstOrDefault()?.ID,
         userId,
-        items.Select(x =>
+        // 商品のないカートでも、カートのIDを取得できる。
+        items.Where(x => x.ProductCatalogId != null).Select(x =>
           new ShoppingCartItem(
             (int) x.ProductCatalogId,
             x.ProductName,
@@ -49,7 +55,7 @@ and ShoppingCart.UserId=@UserId";
     private const string DeleteAllForShoppingCartSql =
 @"delete item from ShoppingCartItem item
 inner join ShoppingCart cart on item.ShoppingCartId = cart.ID
-and cart.UserId=@UserId";
+where cart.UserId=@UserId";
 
     private const string AddAllForShoppingCartSql =
 @"insert into ShoppingCartItem

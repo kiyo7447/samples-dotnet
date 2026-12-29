@@ -6,7 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +31,7 @@ namespace WebApiApp
 
 			services.AddControllers();
 
-			//gRPC‚ð’Ç‰Á
+			//gRPCã‚’è¿½åŠ 
 			services.AddGrpc();
 
 			services.AddSwaggerGen(c =>
@@ -64,7 +64,7 @@ namespace WebApiApp
 			{
 				endpoints.MapControllers();
 				
-				//gRPC Servcie‚ð’Ç‰Á
+				//gRPC Servcieã‚’è¿½åŠ 
 				endpoints.MapGrpcService<GreeterService>();
 			});
 		}

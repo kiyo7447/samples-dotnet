@@ -1,16 +1,19 @@
-version: '3.4'
-
+# 起動する前に、環境変数MSSQL_SA_PASSWORDへSQL Serverのパスワードを設定する。
+# SQL Serverを起動すると、使用許諾契約（EULA）に同意したことになる。
 services:
-  eventstore.db:
-    image: eventstore/eventstore:release-5.0.6
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
-      - EVENTSTORE_CLUSTER_SIZE=1
-      - EVENTSTORE_INT_TCP_PORT=1112
-      - EVENTSTORE_EXT_TCP_PORT=1113
-      - EVENTSTORE_INT_HTTP_PORT=2112
-      - EVENTSTORE_EXT_HTTP_PORT=2113
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORDを設定してください}"
     ports:
-      - "1112:1112"
-      - "1113:1113"
-      - "2112:2112"
-      - "2113:2113"
+      - "127.0.0.1:1433:1433"
+
+  # イベント専用のデータベース（旧EventStoreDB）。使うときは、--profile kurrentdb を付ける。
+  kurrentdb:
+    image: kurrentplatform/kurrentdb:26.0
+    profiles: ["kurrentdb"]
+    environment:
+      KURRENTDB_INSECURE: "true"
+    ports:
+      - "127.0.0.1:2113:2113"

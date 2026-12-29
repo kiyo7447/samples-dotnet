@@ -1,11 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net5.0</TargetFramework>
-    <LangVersion>9</LangVersion>
-    <WarningsAsErrors>true</WarningsAsErrors>
+    <TargetFramework>net10.0</TargetFramework>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Nullable>Enable</Nullable>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
 </Project>

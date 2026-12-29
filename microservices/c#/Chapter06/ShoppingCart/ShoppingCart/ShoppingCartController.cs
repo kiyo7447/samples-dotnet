@@ -29,7 +29,7 @@ namespace ShoppingCart.ShoppingCart
     {
       var shoppingCart = await shoppingCartStore.Get(userId);
       var shoppingCartItems = await this.productCatalog.GetShoppingCartItems(productIds);
-      shoppingCart.AddItems(shoppingCartItems, eventStore);
+      await shoppingCart.AddItems(shoppingCartItems, eventStore);
       await this.shoppingCartStore.Save(shoppingCart);
 
       return shoppingCart;

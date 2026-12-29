@@ -10,7 +10,7 @@
             "request": "launch",
             "preLaunchTask": "build",
             // If you have changed target frameworks, make sure to update the program path.
-            "program": "${workspaceFolder}/SimpleAPI/SimpleAPI/bin/Debug/net6.0/SimpleAPI.dll",
+            "program": "${workspaceFolder}/SimpleAPI/SimpleAPI/bin/Debug/net10.0/SimpleAPI.dll",
             "args": [],
             "cwd": "${workspaceFolder}/SimpleAPI/SimpleAPI",
             "stopAtEntry": false,

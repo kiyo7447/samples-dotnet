@@ -1,61 +1,49 @@
-﻿using System;
-using System.Threading;
 using Confluent.Kafka;
-
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
 
 var config = new ConsumerConfig
 {
-    BootstrapServers = "localhost:9092",
+    BootstrapServers = args.FirstOrDefault() ?? "localhost:9092",
+    // docker-compose.ymlはIPv4だけで待ち受ける。localhostをIPv6として試すと、接続が遅れるか失敗する。
+    BrokerAddressFamily = BrokerAddressFamily.V4,
     GroupId = "test-group",
-    // Note: The AutoOffsetReset property determines the start offset in the event
-    AutoOffsetReset = AutoOffsetReset.Earliest
+    // このグループで初めて読むときは、先頭のメッセージから読む。
+    AutoOffsetReset = AutoOffsetReset.Earliest,
+    // コンシューマーを先に起動して、トピックがまだ無いときに作成させる。
+    AllowAutoCreateTopics = true
 };
 
-using (var consumer = new ConsumerBuilder<Ignore, string>(config).Build())
+using var cts = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
 {
-    consumer.Subscribe("test-topic");
+    e.Cancel = true; // プロセスをすぐに終了させず、後始末をする。
+    cts.Cancel();
+};
 
-    CancellationTokenSource cts = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, e) =>
-    {
-        e.Cancel = true; // prevent the process from terminating.
-        cts.Cancel();
-    };
+using var consumer = new ConsumerBuilder<Ignore, string>(config).Build();
+consumer.Subscribe("test-topic");
+Console.WriteLine("受信を待っています（Ctrl+Cで終了）。");
 
-    try
+try
+{
+    while (true)
     {
-        while (true)
+        try
         {
-            try
-            {
-                var cr = consumer.Consume(cts.Token);
-                Console.WriteLine($"Consumed message '{cr.Value}' at: '{cr.TopicPartitionOffset}'.");
-            }
-            catch (ConsumeException e)
-            {
-                Console.WriteLine($"Error occurred: {e.Error.Reason}");
-            }
+            var result = consumer.Consume(cts.Token);
+            Console.WriteLine($"受信: '{result.Message.Value}' at: '{result.TopicPartitionOffset}'");
+        }
+        catch (ConsumeException e) when (!e.Error.IsFatal)
+        {
+            Console.WriteLine($"エラーが発生しました: {e.Error.Reason}");
         }
     }
-    catch (OperationCanceledException)
-    {
-        // Ensure the consumer leaves the group cleanly and final offsets are committed.
-        Console.WriteLine("Closing consumer.");
-        consumer.Close();
-    }
-
-    // while (true)
-    // {
-    //     var result = consumer.Consume();
-
-    //     if (result.IsPartitionEOF)
-    //     {
-    //         Console.WriteLine($"Reached end of topic {result.Topic}, partition {result.Partition}, offset {result.Offset}.");
-    //         continue;
-    //     }
-
-    //     Console.WriteLine($"Received message: {result.Value}");
-    // }
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("終了します。");
+}
+finally
+{
+    // グループから抜けて、読み終えた位置を確定する。
+    consumer.Close();
 }

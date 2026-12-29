@@ -1,31 +1,28 @@
-global using System.Linq;
-var Summaries = new[] { "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching" };
+string[] summaries = ["Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"];
+
 var builder = WebApplication.CreateBuilder(args);
+
 var app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
-app.MapGet("/hi", () => "Hello C# 10");
-app.MapGet("/weather", (Func <WeatherForecast[]>)GetForecasts);
-app.MapGet("/weather2", ()=>GetForecasts);
 
-WeatherForecast[] GetForecasts()
-{
-	var rng = new Random();
+app.MapGet("/hi", () => $"Hello .NET {Environment.Version}");
 
-	return Enumerable.Range(1, 5)
-		.Select(index => new WeatherForecast
-		(
-			DateTime.Now.AddDays(index),
-			rng.Next(-20, 55),
-			9,
-			Summaries[rng.Next(Summaries.Length)]
-		)).ToArray();
-/*	{
-		Date = DateTime.Now.AddDays(index),
-		TemperatureC = rng.Next(-20, 55),
-		//TemperatureF = 9,
-		Summary = Summaries[rng.Next(Summaries.Length)],
-	}).ToArray();*/
-}
+// メソッドを直接渡す書き方と、ラムダ式の中で呼び出す書き方。結果は同じ。
+app.MapGet("/weather", GetForecasts);
+app.MapGet("/weather2", () => GetForecasts());
+
 app.Run();
-record WeatherForecast(DateTime Date, int TemperatureC, int TemperatureF, string Summary);
+
+WeatherForecast[] GetForecasts() =>
+	Enumerable.Range(1, 5)
+		.Select(index => new WeatherForecast(
+			DateOnly.FromDateTime(DateTime.Now).AddDays(index),
+			Random.Shared.Next(-20, 55),
+			summaries[Random.Shared.Next(summaries.Length)]))
+		.ToArray();
+
+record WeatherForecast(DateOnly Date, int TemperatureC, string Summary)
+{
+	public int TemperatureF => 32 + (int)(TemperatureC * 9 / 5.0);
+}

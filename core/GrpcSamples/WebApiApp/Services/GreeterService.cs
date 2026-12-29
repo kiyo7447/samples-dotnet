@@ -25,7 +25,8 @@ namespace WebApiApp.Services
 
 			return Task.FromResult(new HelloReply
 			{
-				Message = "Hello " + request.Name
+				ResultStatus = ResultStatus.Ok,
+				Hello = new Hello { Message = "Hello " + request.Name }
 			});
 		}
 	}

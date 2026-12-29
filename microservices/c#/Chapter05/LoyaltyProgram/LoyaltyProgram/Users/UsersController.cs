@@ -1,18 +1,20 @@
 ﻿namespace LoyaltyProgram.Users
 {
   using System;
-  using System.Collections.Generic;
+  using System.Collections.Concurrent;
+  using System.Threading;
   using Microsoft.AspNetCore.Mvc;
 
   [Route("/users")]
   public class UsersController : ControllerBase
   {
-    private static readonly IDictionary<int, LoyaltyProgramUser> RegisteredUsers = new Dictionary<int, LoyaltyProgramUser>();
+    private static readonly ConcurrentDictionary<int, LoyaltyProgramUser> RegisteredUsers = new();
+    private static int lastUserId = -1;
 
     [HttpGet("{userId:int}")]
     public ActionResult<LoyaltyProgramUser> GetUser(int userId) => 
-      RegisteredUsers.ContainsKey(userId) 
-        ? (ActionResult<LoyaltyProgramUser>) Ok(RegisteredUsers[userId])
+      RegisteredUsers.TryGetValue(userId, out var user)
+        ? Ok(user)
         : NotFound();
     
     [HttpPost("")]
@@ -25,15 +27,22 @@
     }
 
     [HttpPut("{userId:int}")]
-    public LoyaltyProgramUser UpdateUser(
+    public ActionResult<LoyaltyProgramUser> UpdateUser(
       int userId,
       [FromBody] LoyaltyProgramUser user)
-      => RegisteredUsers[userId] = user;
+    {
+      if (user == null)
+        return BadRequest();
+      if (!RegisteredUsers.ContainsKey(userId))
+        return NotFound();
+      // 本文のIDではなく、URLのIDを使う。
+      return RegisteredUsers[userId] = user with { Id = userId, Settings = user.Settings ?? new() };
+    }
 
     private LoyaltyProgramUser RegisterUser(LoyaltyProgramUser user)
     {
-      var userId = RegisteredUsers.Count;
-      return RegisteredUsers[userId] = user with {Id = userId};
+      var userId = Interlocked.Increment(ref lastUserId);
+      return RegisteredUsers[userId] = user with { Id = userId, Settings = user.Settings ?? new() };
     }
   }
 }

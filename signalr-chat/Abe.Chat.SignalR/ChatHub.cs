@@ -1,40 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-using Microsoft.AspNet.SignalR;
-using Microsoft.AspNet.SignalR.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
-namespace Abe.Chat
+namespace Abe.Chat;
+
+/// <summary>受け取ったメッセージに通し番号を付けて、すべてのクライアントへ送る。</summary>
+public class ChatHub : Hub
 {
-	[HubName("/system/chat")]
-	public class ChatHub : Hub
-	{
-		static int counter = 0;
-		public void SendAll(string text)
-		{
-			counter++;
-			Clients.All.Receive(counter + ":" + text);
-		}
-	}
+    // ハブのインスタンスは呼び出しごとに作られるため、番号は静的フィールドで共有する。
+    private static int counter;
 
-	[HubName("/system/chat2")]
-	public class ChatHub2 : Hub
-	{
-		static int counter = 0;
-		public void SendAll(string text, int num)
-		{
-			counter++;
-			Clients.All.Receive(counter + ":" + text + "*" + num, "hogehgoe");
-		}
-	}
+    public Task SendAll(string text) =>
+        Clients.All.SendAsync("Receive", $"{Interlocked.Increment(ref counter)}:{text}");
+}
 
-	[HubName("echo")]
-	public class EchoHub : Hub
-	{
-		public void Send(string text)
-		{
-			Clients.All.Receive(text);
-		}
-	}
+/// <summary>複数の値を受け取り、複数の値を送る例</summary>
+public class ChatHub2 : Hub
+{
+    private static int counter;
+
+    public Task SendAll(string text, int num) =>
+        Clients.All.SendAsync("Receive", $"{Interlocked.Increment(ref counter)}:{text}*{num}", "hogehoge");
+}
+
+/// <summary>受け取ったメッセージを、そのまま送る。</summary>
+public class EchoHub : Hub
+{
+    public Task Send(string text) => Clients.All.SendAsync("Receive", text);
 }

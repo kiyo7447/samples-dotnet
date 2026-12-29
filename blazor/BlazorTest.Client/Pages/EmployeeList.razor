@@ -1,0 +1,38 @@
+@page "/employeelist"
+@inject HttpClient Http
+
+<h1>従業員一覧</h1>
+
+@if (employees == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>従業員コード</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var employee in employees)
+            {
+                <tr @key="employee.Id">
+                    <td>@employee.Id</td>
+                    <td><a href="employee/@employee.Code">@employee.Code</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    Employee[] employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        employees = await Http.GetFromJsonAsync<Employee[]>("api/Employees/Get");
+    }
+}

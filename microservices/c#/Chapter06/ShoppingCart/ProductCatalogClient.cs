@@ -7,6 +7,7 @@ namespace ShoppingCart
   using System.Net.Http.Headers;
   using System.Text.Json;
   using System.Threading.Tasks;
+  using Microsoft.Extensions.Configuration;
   using ShoppingCart;
 
   public interface IProductCatalogClient
@@ -18,12 +19,11 @@ namespace ShoppingCart
   {
     private readonly HttpClient client;
     private readonly ICache cache;
-    private static string productCatalogueBaseUrl =  @"https://git.io/JeHiE";
     private static string getProductPathTemplate = "?productIds=[{0}]";
 
-    public ProductCatalogClient(HttpClient client, ICache cache)
+    public ProductCatalogClient(HttpClient client, ICache cache, IConfiguration configuration)
     {
-      client.BaseAddress = new Uri(productCatalogueBaseUrl);
+      client.BaseAddress = new Uri(configuration["ProductCatalogUrl"]!);
       client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
       this.client = client;
       this.cache = cache;
@@ -31,31 +31,19 @@ namespace ShoppingCart
     
     public async Task<IEnumerable<ShoppingCartItem>> GetShoppingCartItems(int[] productCatalogIds)
     {
-      using var response = await RequestProductFromProductCatalog(productCatalogIds);
-      return await ConvertToShoppingCartItems(response);
-    }
-
-    private async Task<HttpResponseMessage> RequestProductFromProductCatalog(int[] productCatalogIds)
-    {
       var productsResource = string.Format(getProductPathTemplate, string.Join(",", productCatalogIds));
-      var response = this.cache.Get(productsResource) as HttpResponseMessage;
-      if (response is null)
-      {
-        response = await this.client.GetAsync(productsResource);
-        AddToCache(productsResource, response);
-      }
+      if (this.cache.Get(productsResource) is List<ShoppingCartItem> cached)
+        return cached;
 
-      return response;
+      using var response = await this.client.GetAsync(productsResource);
+      var items = (await ConvertToShoppingCartItems(response)).ToList();
+
+      // 応答のCache-Controlに従って、変換した結果をキャッシュする。
+      if (response.Headers.CacheControl?.MaxAge is { } maxAge)
+        this.cache.Add(productsResource, items, maxAge);
+      return items;
     }
 
-    private void AddToCache(string resource, HttpResponseMessage response)
-    {
-      var cacheHeader = response.Headers.FirstOrDefault(h => h.Key == "cache-control");
-      if (!string.IsNullOrEmpty(cacheHeader.Key)
-          && CacheControlHeaderValue.TryParse(cacheHeader.Value.ToString(), out var cacheControl)
-          && cacheControl?.MaxAge.HasValue is true)
-        this.cache.Add(resource, response, cacheControl.MaxAge!.Value);
-    }
 
     private static async Task<IEnumerable<ShoppingCartItem>> ConvertToShoppingCartItems(HttpResponseMessage response)
     {
@@ -68,13 +56,13 @@ namespace ShoppingCart
       return products
         .Select(p => 
           new ShoppingCartItem(
-            int.Parse(p.ProductId),
+            p.ProductId,
             p.ProductName,
             p.ProductDescription,
             p.Price
         ));
     }
 
-    private record ProductCatalogProduct(string ProductId, string ProductName, string ProductDescription, Money Price);
+    private record ProductCatalogProduct(int ProductId, string ProductName, string ProductDescription, Money Price);
   }
 }

@@ -7,13 +7,11 @@ GO
 CREATE TABLE [dbo].[ShoppingCart](
   [ID] int IDENTITY(1,1) PRIMARY KEY,
   [UserId] [bigint] NOT NULL,
-  CONSTRAINT ShoppingCartUnique UNIQUE([ID], [UserID])
+  -- 1人のユーザーが持てるカートは1つ
+  CONSTRAINT ShoppingCartUnique UNIQUE([UserId])
 )
 GO
 
-CREATE INDEX ShoppingCart_UserId 
-ON [dbo].[ShoppingCart] (UserId)
-GO
 
 CREATE TABLE [dbo].[ShoppingCartItem](
   [ID] int IDENTITY(1,1) PRIMARY KEY,
@@ -21,7 +19,7 @@ CREATE TABLE [dbo].[ShoppingCartItem](
 	[ProductCatalogId] [bigint] NOT NULL,
 	[ProductName] [nvarchar](100) NOT NULL,
 	[ProductDescription] [nvarchar](500) NULL,
-	[Amount] [int] NOT NULL,
+	[Amount] [decimal](18, 2) NOT NULL,
 	[Currency] [nvarchar](5) NOT NULL
 )
 
