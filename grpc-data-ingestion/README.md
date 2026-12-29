@@ -1,3 +1,24 @@
+# gRPCによる大量データの取り込み
+
+## 環境
+
+- .NET 10 SDK
+- `GrpcClinetConsoleAppLegacy` は.NET Framework 4.8とWindows 11（またはWindows Server 2022）以降
+
+## 実行方法
+
+```sh
+dotnet run --project GrpcGreeterServer
+dotnet run --project GrpcClinetConsoleApp -- https://localhost:5001 1
+dotnet run --project DequeueClientConsoleApp
+```
+
+- HTTPSの証明書のエラーになるときは、先に `dotnet dev-certs https --trust` を実行します。
+- `GrpcClinetConsoleApp` の引数は、接続先と送信回数です。送信回数を省略すると、送信を続けます。
+- キューは一時フォルダーに保存します。変更するときは、サーバーの `QueuePath` と、取り出し側の `AppSettings:QueuePath` に同じパスを指定します。
+
+以下の画像と数値は、2020年に.NET Core 3.1で測定したものです。
+
 # RealTimeBigDataWorkloadProcess
 大量の受信データを効率よく取り込む
 - 実際の処理中のPCの利用状況

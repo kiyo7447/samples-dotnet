@@ -1,6 +1,7 @@
 ﻿using EntityFrameworkCoreWebApplication.DbContexts;
 using EntityFrameworkCoreWebApplication.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,7 @@ namespace EntityFrameworkCoreWebApplication.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class UserController : Controller
+    public class UserController : ControllerBase
 	{
         private MyDbContext myDbContext;
 
@@ -20,9 +21,9 @@ namespace EntityFrameworkCoreWebApplication.Controllers
         }
 
         [HttpGet]
-        public IList<User> Get()
+        public async Task<IList<User>> Get()
         {
-            return (this.myDbContext.Users.ToList());
+            return await this.myDbContext.Users.AsNoTracking().ToListAsync();
         }
     }
 }

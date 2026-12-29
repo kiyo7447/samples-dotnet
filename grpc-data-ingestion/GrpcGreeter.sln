@@ -7,7 +7,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GrpcClinetConsoleApp", "Grp
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DequeueClientConsoleApp", "DequeueClientConsoleApp\DequeueClientConsoleApp.csproj", "{81265028-A095-42B8-97AC-B3BFA6FF90B1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrpcClinetConsoleAppLegacy", "GrpcClinetConsoleAppLegacy\GrpcClinetConsoleAppLegacy.csproj", "{0B30A24A-63B4-4945-9751-AD7690461216}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GrpcClinetConsoleAppLegacy", "GrpcClinetConsoleAppLegacy\GrpcClinetConsoleAppLegacy.csproj", "{0B30A24A-63B4-4945-9751-AD7690461216}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GrpcGreeterServer", "GrpcGreeterServer\GrpcGreeterServer.csproj", "{9DB02BFA-E9E6-48EF-8DAE-AA18E667059D}"
 EndProject

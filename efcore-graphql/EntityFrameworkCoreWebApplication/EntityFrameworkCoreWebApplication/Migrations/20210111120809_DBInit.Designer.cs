@@ -3,9 +3,10 @@ using System;
 using EntityFrameworkCoreWebApplication.DbContexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+#nullable disable
 
 namespace EntityFrameworkCoreWebApplication.Migrations
 {
@@ -13,19 +14,19 @@ namespace EntityFrameworkCoreWebApplication.Migrations
     [Migration("20210111120809_DBInit")]
     partial class DBInit
     {
+        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("Relational:MaxIdentifierLength", 64)
-                .HasAnnotation("ProductVersion", "5.0.1");
+                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("EntityFrameworkCoreWebApplication.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasAnnotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn);
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreationDateTime")
                         .HasColumnType("datetime");
@@ -55,15 +56,14 @@ namespace EntityFrameworkCoreWebApplication.Migrations
 
                     b.HasIndex("UserGroupId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("EntityFrameworkCoreWebApplication.Models.UserGroup", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasAnnotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn);
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreationDateTime")
                         .HasColumnType("datetime");
@@ -82,7 +82,7 @@ namespace EntityFrameworkCoreWebApplication.Migrations
                         .IsUnique()
                         .HasDatabaseName("Idx_Name");
 
-                    b.ToTable("UserGroups");
+                    b.ToTable("UserGroups", (string)null);
                 });
 
             modelBuilder.Entity("EntityFrameworkCoreWebApplication.Models.User", b =>
@@ -90,9 +90,9 @@ namespace EntityFrameworkCoreWebApplication.Migrations
                     b.HasOne("EntityFrameworkCoreWebApplication.Models.UserGroup", null)
                         .WithMany()
                         .HasForeignKey("UserGroupId")
-                        .HasConstraintName("FK_Users_UserGroups")
                         .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("FK_Users_UserGroups");
                 });
 #pragma warning restore 612, 618
         }

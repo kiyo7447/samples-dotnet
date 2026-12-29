@@ -1,21 +1,22 @@
-﻿<!DOCTYPE html>
-<html>
+<!DOCTYPE html>
+<html lang="ja">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Blazor Test</title>
     <base href="/" />
     <link href="css/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link href="css/site.css" rel="stylesheet" />
-
-    <!-- SignalR追加 -->
-    <script>console.log('signalr.min.js load start');</script>
-    <script type="text/javascript" src="js/signalr.js"></script>
-    <script>console.log('signalr.min.js load end');</script>
+    <link href="BlazorTest.Client.styles.css" rel="stylesheet" />
+    <link rel="icon" href="data:," />
 </head>
 <body>
-    <app>Loading...</app>
+    <div id="app">Loading...</div>
 
-    <script type="blazor-boot"></script>
+    <div id="blazor-error-ui" style="display: none">
+        エラーが発生しました。<a href="." class="reload">再読み込み</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js"></script>
 </body>
 </html>

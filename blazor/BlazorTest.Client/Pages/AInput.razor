@@ -1,0 +1,14 @@
+<input type="text" value="@Value" @onchange="OnChange" class="form-control" placeholder="@Placeholder" />
+
+@code {
+    [Parameter]
+    public string Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public string Placeholder { get; set; }
+
+    private Task OnChange(ChangeEventArgs e) => ValueChanged.InvokeAsync((string)e.Value);
+}

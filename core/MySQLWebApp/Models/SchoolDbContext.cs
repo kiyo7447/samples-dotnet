@@ -23,7 +23,7 @@ namespace MySQLWebApp.Models
 
         #region テーブルの宣言
         public DbSet<Student> Students { get; set; }
-        public DbSet<Enrollment> Enrollmetns { get; set; }
+        public DbSet<Enrollment> Enrollments { get; set; }
         public DbSet<Course> Courses { get; set; }
 
         #endregion

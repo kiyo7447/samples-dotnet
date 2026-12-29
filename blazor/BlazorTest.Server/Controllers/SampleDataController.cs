@@ -17,10 +17,11 @@ namespace BlazorTest.Server.Controllers
         };
 
         [HttpGet("[action]")]
-        public IEnumerable<WeatherForecast> WeatherForecasts()
+        public async Task<IEnumerable<WeatherForecast>> WeatherForecasts()
         {
             var rng = new Random();
-			Thread.Sleep(10000);
+			// 読み込み中の表示を確認するために、少し待つ。
+			await Task.Delay(1000);
             return Enumerable.Range(1, 5).Select(index => new WeatherForecast
             {
                 Date = DateTime.Now.AddDays(index),

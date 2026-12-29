@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
-using Serilog.Enrichers;
 using Serilog.Events;
 using Serilog.Sinks.SystemConsole.Themes;
 
@@ -18,16 +17,16 @@ namespace WindowsService
 		{
 			const string loggerTemplate = @"{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u4}]<{ThreadId}> [{SourceContext:l}] {Message:lj}{NewLine}{Exception}";
 			var baseDir = AppDomain.CurrentDomain.BaseDirectory;
-			//C:\Windows\system32‚ªŒ»İ‚ÌƒJƒŒƒ“ƒgƒfƒBƒŒƒNƒgƒŠ‚Æ‚È‚é‚Ì‚ÅAAppDomain.CurrentDomain.BaseDirectory‚Ö•ÏX
+			//C:\Windows\system32ãŒç¾åœ¨ã®ã‚«ãƒ¬ãƒ³ãƒˆãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã¨ãªã‚‹ã®ã§ã€AppDomain.CurrentDomain.BaseDirectoryã¸å¤‰æ›´
 			//var logfile = Path.Combine(baseDir, "App_Data", "logs", "log.txt");
 			var logfile = Path.Combine(baseDir, "logs", "log.txt");
 			Log.Logger = new LoggerConfiguration()
 				.MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-				.Enrich.With(new ThreadIdEnricher())
+				.Enrich.WithThreadId()
 				.Enrich.FromLogContext()
-				//ƒRƒ“ƒ\[ƒ‹ƒƒO‚ğ’Ç‰Á
+				//ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ãƒ­ã‚°ã‚’è¿½åŠ 
 				.WriteTo.Console(LogEventLevel.Information, loggerTemplate, theme: AnsiConsoleTheme.Literate)
-				//ƒtƒ@ƒCƒ‹ƒƒO‚ğ’Ç‰Ái–ˆ“úƒ[ƒŠƒ“ƒO‚·‚éƒvƒŒ[ƒ“ƒeƒLƒXƒgƒtƒ@ƒCƒ‹j
+				//ãƒ•ã‚¡ã‚¤ãƒ«ãƒ­ã‚°ã‚’è¿½åŠ ï¼ˆæ¯æ—¥ãƒ­ãƒ¼ãƒªãƒ³ã‚°ã™ã‚‹ãƒ—ãƒ¬ãƒ¼ãƒ³ãƒ†ã‚­ã‚¹ãƒˆãƒ•ã‚¡ã‚¤ãƒ«ï¼‰
 				.WriteTo.File(logfile, LogEventLevel.Information, loggerTemplate,
 					rollingInterval: RollingInterval.Day, retainedFileCountLimit: 90)
 				.CreateLogger();
@@ -38,7 +37,7 @@ namespace WindowsService
 				Log.Information($"Application Starts. Version: {System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version}");
 				Log.Information($"Application Directory: {AppDomain.CurrentDomain.BaseDirectory}");
 				
-				//–{—ˆ‚ÌƒR[ƒh‚Í‚±‚Ìˆês‚Ì‚İ
+				//æœ¬æ¥ã®ã‚³ãƒ¼ãƒ‰ã¯ã“ã®ä¸€è¡Œã®ã¿
 				CreateHostBuilder(args).Build().Run();
 			}
 			catch (Exception e)
@@ -64,7 +63,7 @@ namespace WindowsService
 					services.AddHostedService<Worker>();
 					services.Configure<AppSettings>(hostContext.Configuration.GetSection("AppSettings"));
 				})
-				//ƒƒOƒvƒƒoƒCƒ_‚ğ’Ç‰Á
+				//ãƒ­ã‚°ãƒ—ãƒ­ãƒã‚¤ãƒ€ã‚’è¿½åŠ 
 				.UseSerilog();
 	}
 }

@@ -1,0 +1,59 @@
+﻿@page "/router"
+@page "/router2/{name}"
+@page "/router3/{text}"
+
+<h1>Router Test</h1>
+
+<p>Blazor is Test : @Text!</p>
+<p>Blazor is Name : @Name!</p>
+
+<a href="router">router</a>
+<a href="router2/123">router2</a>
+<a href="router3/123456">router3</a>
+@code {
+    [Parameter]
+    public string Text { get; set; } = "fantastic";
+
+    [Parameter]
+    public string Name { get; set; } = "hogehogename";
+
+    protected override void OnInitialized()
+    {
+      Console.WriteLine("OnInitialized();");
+      base.OnInitialized();
+    }
+
+    protected override bool ShouldRender()
+    {
+      //    Text = "none";
+      //    Name = "none";
+      Console.WriteLine("ShouldRender();");
+
+      var renderUI = true;
+
+      return renderUI;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+      Console.WriteLine("OnAfterRender();");
+      base.OnAfterRender(firstRender);
+    }
+
+    protected override void OnParametersSet()
+    {
+
+      base.OnParametersSet();
+    }
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+      foreach(var p in parameters)
+      {
+        Console.WriteLine($"Name:{p.Name}");
+        Console.WriteLine($"Value:{p.Value}");
+      }
+
+      return base.SetParametersAsync(parameters);
+    }
+}

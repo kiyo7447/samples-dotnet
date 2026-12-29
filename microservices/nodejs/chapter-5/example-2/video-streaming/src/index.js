@@ -1,38 +1,28 @@
 const express = require("express");
 const fs = require("fs");
-const http = require("http");
+const { pipeline } = require("stream");
 
 //
 // Send the "viewed" to the history microservice.
 //
-function sendViewedMessage(videoPath) {
-    const postOptions = { // Options to the HTTP POST request.
-        method: "POST", // Sets the request method as POST.
-        headers: {
-            "Content-Type": "application/json", // Sets the content type for the request's body.
-        },
-    };
-
-    const requestBody = { // Body of the HTTP POST request.
-        videoPath: videoPath 
-    };
-
-    const req = http.request( // Send the "viewed" message to the history microservice.
-        "http://history/viewed",
-        postOptions
-    );
-
-    req.on("close", () => {
+async function sendViewedMessage(videoPath) {
+    try {
+        const response = await fetch("http://history/viewed", {
+            method: "POST", // Sets the request method as POST.
+            headers: {
+                "Content-Type": "application/json", // Sets the content type for the request's body.
+            },
+            body: JSON.stringify({ videoPath }), // Body of the HTTP POST request.
+        });
+        if (!response.ok) {
+            throw new Error(`History microservice returned ${response.status}.`);
+        }
         console.log("Sent 'viewed' message to history microservice.");
-    });
-
-    req.on("error", (err) => {
+    }
+    catch (err) { // 履歴の記録に失敗しても、動画の配信は続ける。
         console.error("Failed to send 'viewed' message!");
         console.error(err && err.stack || err);
-    });
-
-    req.write(JSON.stringify(requestBody)); // Write the body to the request.
-    req.end(); // End the request.
+    }
 }
 
 //
@@ -54,7 +44,11 @@ function setupHandlers(app) {
                 "Content-Type": "video/mp4",
             });
     
-            fs.createReadStream(videoPath).pipe(res);
+            pipeline(fs.createReadStream(videoPath), res, err => {
+                if (err && err.code !== "ERR_STREAM_PREMATURE_CLOSE") { // 視聴者が途中で閉じたときは無視する。
+                    console.error("動画の配信に失敗しました。", err);
+                }
+            });
 
             sendViewedMessage(videoPath); // Send message to "history" microservice that this video has been "viewed".
         });
@@ -65,13 +59,18 @@ function setupHandlers(app) {
 // Start the HTTP server.
 //
 function startHttpServer() {
-    return new Promise(resolve => { // Wrap in a promise so we can be notified when the server has started.
+    return new Promise((resolve, reject) => { // Wrap in a promise so we can be notified when the server has started.
         const app = express();
         setupHandlers(app);
         
         const port = process.env.PORT && parseInt(process.env.PORT) || 3000;
-        app.listen(port, () => {
-            resolve();
+        app.listen(port, err => {
+            // Express 5では、待ち受けに失敗したときもこのコールバックが呼ばれる。
+            if (err) {
+                reject(err);
+                return;
+            }
+            resolve(); // HTTP server is listening, resolve the promise.
         });
     });
 }
@@ -88,4 +87,5 @@ main()
     .catch(err => {
         console.error("Microservice failed to start.");
         console.error(err && err.stack || err);
+        process.exit(1); // 接続が残っていても終了する。
     });

@@ -1,20 +1,11 @@
-﻿using Microsoft.AspNetCore.Blazor.Browser.Rendering;
-using Microsoft.AspNetCore.Blazor.Browser.Services;
-using Microsoft.Extensions.DependencyInjection;
-using System;
+using BlazorTest.Client;
+using BlazorTest.Library;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
-namespace BlazorTest.Client
-{
-    public class Program
-    {
-        static void Main(string[] args)
-        {
-            var serviceProvider = new BrowserServiceProvider(services =>
-            {
-                // Add any custom services here
-            });
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<App>("#app");
 
-            new BrowserRenderer(serviceProvider).AddComponent<App>("app");
-        }
-    }
-}
+builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+builder.Services.AddScoped<ExampleJsInterop>();
+
+await builder.Build().RunAsync();

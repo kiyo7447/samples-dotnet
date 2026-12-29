@@ -1,84 +1,65 @@
-﻿using RabbitMQ.Client;
-using RabbitMQ.Client.Events;
-using System;
 using System.Text;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
-namespace RabbitMQConsoleApp
+switch (args.FirstOrDefault())
 {
-	class Program
-	{
-		static void Main(string[] args)
-		{
-			Console.WriteLine($"Hello World!{args.Length}");
-			if (args.Length < 1)
-				Console.WriteLine("パラメータは、sかrだよ。");
-			else if (args[0] == "s")
-				Send.Run();
-			else if (args[0] == "r")
-				Receive.Run();
-			else
-				Console.WriteLine("パラメータは、sかrだよ。");
-		}
-	}
-	class Send
-	{
-		public static void Run()
-		{
-			var factory = new ConnectionFactory() { HostName = "localhost" };
-			using (var connection = factory.CreateConnection())
-			using (var channel = connection.CreateModel())
-			{
-				ConsoleKeyInfo ck = new ConsoleKeyInfo();
-				while (ck.Key != ConsoleKey.E)
-				{
-					channel.QueueDeclare(queue: "hello",
-									 durable: false,
-									 exclusive: false,
-									 autoDelete: false,
-									 arguments: null);
-					string message = $"Hello World!{ck.Key}";
-					var body = Encoding.UTF8.GetBytes(message);
-					channel.BasicPublish(exchange: "",
-									 routingKey: "hello",
-									 basicProperties: null,
-									 body: body);
-					Console.WriteLine(" [x] Sent {0}", message);
-					ck = Console.ReadKey();
-				} 
-			}
+    case "s":
+        await Send.RunAsync();
+        break;
+    case "r":
+        await Receive.RunAsync();
+        break;
+    default:
+        Console.WriteLine("パラメータは、s（送信）か r（受信）だよ。");
+        break;
+}
 
-			Console.WriteLine(" Press [enter] to exit.");
-		}
-	}
+static class Send
+{
+    public static async Task RunAsync()
+    {
+        var factory = new ConnectionFactory { HostName = "localhost" };
 
-	class Receive
-	{
-		public static void Run()
-		{
-			var factory = new ConnectionFactory() { HostName = "localhost" };
-			using (var connection = factory.CreateConnection())
-			using (var channel = connection.CreateModel())
-			{
-				channel.QueueDeclare(queue: "hello",
-									 durable: false,
-									 exclusive: false,
-									 autoDelete: false,
-									 arguments: null);
+        await using var connection = await factory.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
 
-				var consumer = new EventingBasicConsumer(channel);
-				consumer.Received += (model, ea) =>
-				{
-					var body = ea.Body.ToArray();
-					var message = Encoding.UTF8.GetString(body);
-					Console.WriteLine(" [x] Received {0}", message);
-				};
-				channel.BasicConsume(queue: "hello",
-									 autoAck: true,
-									 consumer: consumer);
+        // RabbitMQ 4.xの新しい版は、durableでもexclusiveでもないキューの作成を拒否する。
+        await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
 
-				Console.WriteLine(" Press [enter] to exit.");
-				Console.ReadLine();
-			}
-		}
-	}
+        // 1行ずつ送信する。空行または入力の終わりで終了する。
+        Console.WriteLine("送信するメッセージを入力してください（空行で終了）。");
+        while (Console.ReadLine() is { Length: > 0 } message)
+        {
+            await channel.BasicPublishAsync(exchange: "", routingKey: "hello", body: Encoding.UTF8.GetBytes(message));
+            Console.WriteLine($" [x] Sent {message}");
+        }
+    }
+}
+
+static class Receive
+{
+    public static async Task RunAsync()
+    {
+        var factory = new ConnectionFactory { HostName = "localhost" };
+
+        await using var connection = await factory.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+
+        // RabbitMQ 4.xの新しい版は、durableでもexclusiveでもないキューの作成を拒否する。
+        await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
+
+        var consumer = new AsyncEventingBasicConsumer(channel);
+        consumer.ReceivedAsync += (_, ea) =>
+        {
+            var message = Encoding.UTF8.GetString(ea.Body.Span);
+            Console.WriteLine($" [x] Received {message}");
+            return Task.CompletedTask;
+        };
+
+        await channel.BasicConsumeAsync(queue: "hello", autoAck: true, consumer: consumer);
+
+        Console.WriteLine(" Press [enter] to exit.");
+        Console.ReadLine();
+    }
 }

@@ -7,7 +7,7 @@ namespace RetailService
 {
 	public class SystemError : Exception
 	{
-		public SystemError(Exception ex, string message, params object[] arg): base(message, ex)
+		public SystemError(Exception ex, string message, params object[] arg): base(string.Format(message, arg), ex)
 		{
 			
 		}

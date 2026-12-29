@@ -1,0 +1,155 @@
+<Solution>
+  <Folder Name="/blazor/">
+    <Project Path="blazor/BlazorTest.Client/BlazorTest.Client.csproj" />
+    <Project Path="blazor/BlazorTest.ConsoleApps/BlazorTest.ConsoleApps.csproj" />
+    <Project Path="blazor/BlazorTest.Library/BlazorTest.Library.csproj" />
+    <Project Path="blazor/BlazorTest.Pages/BlazorTest.Pages.csproj" />
+    <Project Path="blazor/BlazorTest.Server/BlazorTest.Server.csproj" />
+    <Project Path="blazor/BlazorTest.Shared/BlazorTest.Shared.csproj" />
+  </Folder>
+  <Folder Name="/core/">
+    <Project Path="core/MySQLWebApp/MySQLWebApp.csproj" />
+  </Folder>
+  <Folder Name="/core/ASPNETCoreAction/" />
+  <Folder Name="/core/ASPNETCoreAction/ASPNETCoreAction1/">
+    <Project Path="core/ASPNETCoreAction/ASPNETCoreAction1/ASPNETCoreAction1.csproj" />
+  </Folder>
+  <Folder Name="/core/ASPNETCoreAction/ASPNETCoreAction1Update/">
+    <Project Path="core/ASPNETCoreAction/ASPNETCoreAction1Update/ASPNETCoreAction1.csproj" />
+  </Folder>
+  <Folder Name="/core/ASPNETCoreAction/ASPNETCoreAction2/">
+    <Project Path="core/ASPNETCoreAction/ASPNETCoreAction2/ASPNETCoreAction2.csproj" />
+  </Folder>
+  <Folder Name="/core/ASPNETCoreAction/ASPNETCoreAction2Update/">
+    <Project Path="core/ASPNETCoreAction/ASPNETCoreAction2Update/ASPNETCoreAction2.csproj" />
+  </Folder>
+  <Folder Name="/core/CloudNative/">
+    <Project Path="core/CloudNative/RabbitMQ/RabbitMQ.csproj" />
+    <Project Path="core/CloudNative/RabbitMQReceive/RabbitMQReceive.csproj" />
+    <Project Path="core/CloudNative/RabbitMQSend/RabbitMQSend.csproj" />
+    <Project Path="core/CloudNative/S3/S3.csproj" />
+  </Folder>
+  <Folder Name="/core/DatabaseSample/">
+    <Project Path="core/DatabaseSample/ConsoleApp/ConsoleApp.csproj" />
+    <Project Path="core/DatabaseSample/DataStore/DataStore.csproj" />
+  </Folder>
+  <Folder Name="/core/GrpcSamples/">
+    <Project Path="core/GrpcSamples/GrpcService/GrpcService.csproj" />
+    <Project Path="core/GrpcSamples/GrpcServiceRecursive/GrpcServiceRecursive.csproj" />
+    <Project Path="core/GrpcSamples/WebApiApp.GropClient/WebApiApp.GropClient.csproj" />
+    <Project Path="core/GrpcSamples/WebApiApp/WebApiApp.csproj" />
+  </Folder>
+  <Folder Name="/core/LogSamples/">
+    <Project Path="core/LogSamples/ConsoleApp_NLog/ConsoleApp_NLog.csproj" />
+    <Project Path="core/LogSamples/ConsoleApp_Serilog/ConsoleApp_Serilog.csproj" />
+    <Project Path="core/LogSamples/ConsoleApp_log4net/ConsoleApp_log4net.csproj" />
+  </Folder>
+  <Folder Name="/core/Microservices/">
+    <Project Path="core/Microservices/RetailService/RetailService.csproj" />
+  </Folder>
+  <Folder Name="/core/WindowsServiceSample/">
+    <Project Path="core/WindowsServiceSample/WindowsService/WindowsService.csproj" />
+  </Folder>
+  <Folder Name="/dapr-microservice/" />
+  <Folder Name="/dapr-microservice/ReactAnd.NETCore6.0WebAPISample/" />
+  <Folder Name="/dapr-microservice/ReactAnd.NETCore6.0WebAPISample/MoviesAPI/">
+    <Project Path="dapr-microservice/ReactAnd.NETCore6.0WebAPISample/MoviesAPI/MoviesAPI/MoviesAPI.csproj" />
+  </Folder>
+  <Folder Name="/dapr-microservice/SimpleAPI/">
+    <Project Path="dapr-microservice/SimpleAPI/SimpleAPI/SimpleAPI.csproj" />
+  </Folder>
+  <Folder Name="/dapr-microservice/SimpleDaprAPI/">
+    <Project Path="dapr-microservice/SimpleDaprAPI/SimpleBackend/SimpleBackend.csproj" />
+    <Project Path="dapr-microservice/SimpleDaprAPI/SimpleFrontend/SimpleFrontend.csproj" />
+  </Folder>
+  <Folder Name="/dapr-microservice/SimpleDaprKubernetesAPI/">
+    <Project Path="dapr-microservice/SimpleDaprKubernetesAPI/SimpleBackend/SimpleBackend.csproj" />
+    <Project Path="dapr-microservice/SimpleDaprKubernetesAPI/SimpleFrontend/SimpleFrontend.csproj" />
+  </Folder>
+  <Folder Name="/efcore-graphql/" />
+  <Folder Name="/efcore-graphql/EntityFrameworkCoreWebApplication/">
+    <Project Path="efcore-graphql/EntityFrameworkCoreWebApplication/EntityFrameworkCoreWebApplication/EntityFrameworkCoreWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/efcore-graphql/GraphQLWebApplication/">
+    <Project Path="efcore-graphql/GraphQLWebApplication/GraphQLWebApplication/GraphQLWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/grpc-data-ingestion/">
+    <Project Path="grpc-data-ingestion/DequeueClientConsoleApp/DequeueClientConsoleApp.csproj" />
+    <Project Path="grpc-data-ingestion/GrpcClinetConsoleApp/GrpcClinetConsoleApp.csproj" />
+    <Project Path="grpc-data-ingestion/GrpcClinetConsoleAppLegacy/GrpcClinetConsoleAppLegacy.csproj" />
+    <Project Path="grpc-data-ingestion/GrpcGreeterServer/GrpcGreeterServer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/" />
+  <Folder Name="/ipc/Kafka/">
+    <Project Path="ipc/Kafka/KafkaConsumer/KafkaConsumer.csproj" />
+    <Project Path="ipc/Kafka/KafkaProducer/KafkaProducer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/Memory-MappedFiles/">
+    <Project Path="ipc/Memory-MappedFiles/ReadMappedFile/ReadMappedFile.csproj" />
+    <Project Path="ipc/Memory-MappedFiles/WriteMappedFile/WriteMappedFile.csproj" />
+  </Folder>
+  <Folder Name="/ipc/NamedPipes/">
+    <Project Path="ipc/NamedPipes/NamedPipeClient/NamedPipeClient.csproj" />
+    <Project Path="ipc/NamedPipes/NamedPipeServer/NamedPipeServer.csproj" />
+    <Project Path="ipc/NamedPipes/TwoWayNamedPipeClient/TwoWayNamedPipeClient.csproj" />
+    <Project Path="ipc/NamedPipes/TwoWayNamedPipeServer/TwoWayNamedPipeServer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/RabbitMQ/">
+    <Project Path="ipc/RabbitMQ/Consumer/Consumer.csproj" />
+    <Project Path="ipc/RabbitMQ/Producer/Producer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/Sockets/">
+    <Project Path="ipc/Sockets/SocketClient/SocketClient.csproj" />
+    <Project Path="ipc/Sockets/SocketServer/SocketServer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/WebAPI/">
+    <Project Path="ipc/WebAPI/WebAPIClient/WebAPIClient.csproj" />
+    <Project Path="ipc/WebAPI/WebAPIServer/WebAPIServer.csproj" />
+  </Folder>
+  <Folder Name="/ipc/gRPC/">
+    <Project Path="ipc/gRPC/gRPCClient/gRPCClient.csproj" />
+    <Project Path="ipc/gRPC/gRPCServer/gRPCServer.csproj" />
+  </Folder>
+  <Folder Name="/jwt-auth/">
+    <Project Path="jwt-auth/WebAppdotNet6JWT/WebAppdotNet6JWT.csproj" />
+  </Folder>
+  <Folder Name="/microservices/" />
+  <Folder Name="/microservices/c#/" />
+  <Folder Name="/microservices/c#/Chapter01/">
+    <Project Path="microservices/c#/Chapter01/HelloMicroservices/HelloMicroservices.csproj" />
+  </Folder>
+  <Folder Name="/microservices/c#/Chapter02/">
+    <Project Path="microservices/c#/Chapter02/ShoppingCart/ShoppingCart.csproj" />
+  </Folder>
+  <Folder Name="/microservices/c#/Chapter03/">
+    <Project Path="microservices/c#/Chapter03/ShoppingCart/ShoppingCart.csproj" />
+  </Folder>
+  <Folder Name="/microservices/c#/Chapter05/">
+    <Project Path="microservices/c#/Chapter05/ApiGatewayMock/ApiGatewayMock.csproj" />
+    <Project Path="microservices/c#/Chapter05/SpecialOffers/SpecialOffers.csproj" />
+  </Folder>
+  <Folder Name="/microservices/c#/Chapter05/LoyaltyProgram/">
+    <Project Path="microservices/c#/Chapter05/LoyaltyProgram/EventConsumer/EventConsumer.csproj" />
+    <Project Path="microservices/c#/Chapter05/LoyaltyProgram/LoyaltyProgram/LoyaltyProgram.csproj" />
+  </Folder>
+  <Folder Name="/microservices/c#/Chapter06/">
+    <Project Path="microservices/c#/Chapter06/ProductCatalog/ProductCatalog.csproj" />
+    <Project Path="microservices/c#/Chapter06/ShoppingCart/ShoppingCart.csproj" />
+  </Folder>
+  <Folder Name="/rabbitmq-redis/">
+    <Project Path="rabbitmq-redis/RabbitMQConsoleApp/RabbitMQConsoleApp.csproj" />
+    <Project Path="rabbitmq-redis/RedisConsoleApp/RedisConsoleApp.csproj" />
+  </Folder>
+  <Folder Name="/signalr-chat-service/">
+    <Project Path="signalr-chat-service/Chat/Chat.csproj" />
+  </Folder>
+  <Folder Name="/signalr-chat/">
+    <Project Path="signalr-chat/Abe.Chat.SignalR/Abe.Chat.SignalR.csproj" />
+  </Folder>
+  <Folder Name="/static-content/">
+    <Project Path="static-content/StaticContentSiteASPNETCoreFullPerformance/StaticContentSiteASPNETCoreFullPerformance.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SamplesDotnet.Tests/SamplesDotnet.Tests.csproj" />
+  </Folder>
+</Solution>

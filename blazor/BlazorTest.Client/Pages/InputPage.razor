@@ -1,0 +1,158 @@
+﻿@page "/input"
+@inject HttpClient Http
+@inject ExampleJsInterop JsInterop
+<h1>From Application</h1>
+<p>2020のアプリケーションの完成形.</p>
+@if (IsServerProc == false)
+{
+    <div class="form-group row">
+        <label for="" class="col-sm-2 col-form-label">従業員コード</label>
+        <div class="col-sm-10">
+            @*<ainp type="Code" repository="Employee.Code" require>@EmployeeCode</ainp>*@
+            @*<ainp type="Text" repository="Employee.Name" require>@EmployeeName</ainp>*@
+            @*<ainp type="Date" require>@EmpolyeeBirthday</ainp>*@
+            <input type="text" @bind="employee.Code" @ref="_inpEmpoyeeCode" class=" form-control" placeholder="数字６桁" />
+        </div>
+        @*@if (ErrorMessage.Length > 0)*@
+        @*@if (employee.GetError(nameof(Employee.Code)).Length > 0)*@
+        @if (employee.ErrorMessage.ContainsKey(nameof(Employee.Code)))
+        {
+            @*<aeer>@EmployeeCodeErrorMessage</aeer>*@
+            <div class="col-sm-12 alert alert-danger">
+                <strong>エラー：</strong>@employee.ErrorMessage[nameof(Employee.Code)]
+            </div>
+        }
+    </div>
+
+    <br />
+    @employee.Name<br />
+    <button class="btn btn-primary" @onclick="UpdateEmployee" @ref="_btnSave">更新</button><br />
+    <div class="form-check">
+        <input type="checkbox" @bind="IsClientErrorCheck" class="form-check-input" />
+        <label class="form-check-label" for="exampleCheck1">Client Error Check</label>
+    </div>
+
+    <button class="btn btn-primary" @onclick="GetAttribute">属性の取得</button><br />
+
+    <button class="btn btn-primary" @onclick="ExtensionsMethod">拡張メソッド</button><br />
+
+    <button class="btn btn-primary" @onclick="ActionMethod">Actionメソッド</button><br />
+
+}
+else
+{
+    <div>
+        Server Processing...<br />
+        <img src="tenor.gif" />
+    </div>
+}
+
+
+@code {
+ElementReference _inpEmpoyeeCode;
+ElementReference _btnSave;
+Employee employee = new Employee() { Id = 6, Code = "000006", Name = "hogehoge", BirthdayText = "2011-01-17", SalaryText = "3000000" };
+bool IsServerProc = false;
+bool IsClientErrorCheck = true;
+
+async Task UpdateEmployee()
+{
+    //Console.WriteLine($"Employee Code:{EmpCode}");
+
+    //DB以外の入力チェック（クライアント版）
+
+    Console.WriteLine("クライアントのエラーチェックを実施します");
+    if (IsClientErrorCheck == true && employee.Validation() == false)
+    {
+        if (employee.ErrorMessage.ContainsKey(nameof(employee.Code)))
+        {
+            await JsInterop.SetFocus(_inpEmpoyeeCode);
+            return;
+        }
+        return;
+    }
+
+    Console.WriteLine("クライアントのエラーチェックを実施しました");
+
+    //var content = new StringContent(Newtonsoft.Json.JsonConvert.SerializeObject(employee), System.Text.Encoding.UTF8, "application/json");
+    //        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+    //employee.ErrorMessage["test"] = "エラーメッセージです。";
+    List<Employee> employees = new List<Employee>() { employee, employee };
+
+    IsServerProc = true;
+    IEnumerable<Employee> ret;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/Employees/Update", employees);
+            response.EnsureSuccessStatusCode();
+            ret = await response.Content.ReadFromJsonAsync<List<Employee>>();
+        }
+        finally
+        {
+            // 失敗したときも、入力欄を表示する状態に戻す。
+            IsServerProc = false;
+        }
+
+    //_focusElement = _inpEmpoyeeCode;
+
+    //_inpEmpoyeeCode.Focus();
+
+    Console.WriteLine($"更新結果：{ret.Count()}");
+    ret.All(e =>
+    {
+        Console.WriteLine($"Id:{e.Id}, Code:{e.Code}, Name:{e.Name}, Birthday:{e.Birthday}, Age:{e.Age}");
+        Console.WriteLine($"e.HasError():{e.IsValid()}");
+        e.ErrorMessage.All(d =>
+        {
+            Console.WriteLine($"key:{d.Key}, ErrorMessage:{d.Value}");
+            return true;
+        });
+        employee = e;
+        return false;
+    });
+
+    //        employee = ret[0];
+}
+
+private void GetAttribute()
+{
+    Attribute[] authors = Attribute.GetCustomAttributes(typeof(Employee), typeof(AuthorAttribute));
+
+    authors.All(a =>
+    {
+        AuthorAttribute aa = a as AuthorAttribute;
+        if (aa != null)
+        {
+            Console.WriteLine($"Affiliation={aa.Affiliation}, Name{aa.Name}");
+        }
+        else
+        {
+            Console.WriteLine($"属性はnullです。");
+
+        }
+        return true;
+    });
+
+}
+
+private void ActionMethod()
+{
+    Action<string> hoge = (s) =>
+    {
+        Console.WriteLine($"s={s}");
+
+    };
+
+    hoge("ok");
+
+}
+
+private void ExtensionsMethod()
+{
+    string a = "ok";
+
+    Console.WriteLine($"{a.GetHoge("fugofugo")}");
+
+}
+}

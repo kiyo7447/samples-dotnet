@@ -17,7 +17,8 @@ namespace ConsoleApp_Serilog
 			Log.Debug("Starting up");
 			Log.Debug("Shutting down");
 
-			Console.ReadLine();
+			// 終了する前に、たまっているログを書き出す。
+			Log.CloseAndFlush();
 		}
 	}
 }

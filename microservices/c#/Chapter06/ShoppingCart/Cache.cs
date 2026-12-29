@@ -21,7 +21,7 @@
     {
       if (cache.TryGetValue(productsResource, out var value)
           && value.Item1 > DateTimeOffset.UtcNow)
-        return value;
+        return value.Item2;
       cache.Remove(productsResource);
       return null;
     }

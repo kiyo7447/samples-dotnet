@@ -10,11 +10,17 @@ builder.Services.AddControllers();
 
 builder.Services.AddCors(p => p.AddPolicy("corsapp", builder =>
 {
-	//‚±‚±‚ÅAƒf[ƒ^ƒx[ƒX ƒRƒ“ƒeƒLƒXƒg‚ğ‘g‚İ‚İ‚Ì IOC ƒRƒ“ƒeƒi[‚É“o˜^‚µACORS ƒ|ƒŠƒV[‚ğ ‚É’Ç‰Á‚µ‚ÄAUI ‚ª Web API —v‹‚ÉƒAƒNƒZƒX‚Å‚«‚é‚æ‚¤‚É‚µ‚Ü‚·BŸ‚ÌƒR[ƒh‚ğ Program.cs ‚É’Ç‰Á‚µ‚Ü‚·B
-	builder.WithOrigins("*").AllowAnyMethod().AllowAnyHeader();
+	//ã“ã“ã§ã€ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ ã‚³ãƒ³ãƒ†ã‚­ã‚¹ãƒˆã‚’çµ„ã¿è¾¼ã¿ã® IOC ã‚³ãƒ³ãƒ†ãƒŠãƒ¼ã«ç™»éŒ²ã—ã€CORS ãƒãƒªã‚·ãƒ¼ã‚’ ã«è¿½åŠ ã—ã¦ã€UI ãŒ Web API è¦æ±‚ã«ã‚¢ã‚¯ã‚»ã‚¹ã§ãã‚‹ã‚ˆã†ã«ã—ã¾ã™ã€‚æ¬¡ã®ã‚³ãƒ¼ãƒ‰ã‚’ Program.cs ã«è¿½åŠ ã—ã¾ã™ã€‚
+	builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
 }));
 
-builder.Services.AddDbContext<MovieContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("MovieConnection")));
+// æ¥ç¶šæ–‡å­—åˆ—ã«ã¯ãƒ‘ã‚¹ãƒ¯ãƒ¼ãƒ‰ã‚’å«ã‚€ãŸã‚ã€è¨­å®šãƒ•ã‚¡ã‚¤ãƒ«ã§ã¯ãªãuser-secretsã‚„ç’°å¢ƒå¤‰æ•°ï¼ˆConnectionStrings__MovieConnectionï¼‰ã§æ¸¡ã™ã€‚
+var connectionString = builder.Configuration.GetConnectionString("MovieConnection");
+if (string.IsNullOrEmpty(connectionString))
+{
+	throw new InvalidOperationException("ConnectionStrings:MovieConnection ã‚’è¨­å®šã—ã¦ãã ã•ã„ã€‚");
+}
+builder.Services.AddDbContext<MovieContext>(options => options.UseSqlServer(connectionString));
 
 
 var app = builder.Build();

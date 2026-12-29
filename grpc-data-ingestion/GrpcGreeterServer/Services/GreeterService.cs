@@ -1,87 +1,18 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using DiskQueue;
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 
-namespace GrpcGreeter
+namespace GrpcGreeter;
+
+public class GreeterService(MessageBuffer buffer) : Greeter.GreeterBase
 {
-	public class GreeterService : Greeter.GreeterBase
+	public override Task<HelloReply> SayHello(HelloRequest request, ServerCallContext context)
 	{
-		private readonly ILogger<GreeterService> _logger;
+		var message = $"Hello {request.Name} sv time:{DateTime.Now:HH:mm:ss.FFF}";
 
-		//		IPersistentQueue queue = new PersistentQueue("queue_a");
+		// ã“ã“ã§ãƒ•ã‚¡ã‚¤ãƒ«ã«æ›¸ãã¨ã€1å›ã®å‡¦ç†ãŒ7ï½8msã‹ã‚‰70ï½90msã«å»¶ã³ã‚‹ã€‚
+		// ãƒ¡ãƒ¢ãƒªãƒ¼ã«ãŸã‚ã‚‹ã ã‘ã«ã—ã¦ã€PersistentQueueHostedServiceãŒã¾ã¨ã‚ã¦æ°¸ç¶šåŒ–ã™ã‚‹ã€‚
+		// æ³¨æ„: å¿œç­”ã‚’è¿”ã—ãŸå¾Œã€æ°¸ç¶šåŒ–ã™ã‚‹å‰ã«ãƒ—ãƒ­ã‚»ã‚¹ãŒç•°å¸¸çµ‚äº†ã™ã‚‹ã¨ã€ãã®ãƒ¡ãƒƒã‚»ãƒ¼ã‚¸ã¯å¤±ã‚ã‚Œã‚‹ã€‚
+		buffer.Add(message);
 
-		//private object _lock = new object();
-
-		/// <summary>
-		/// context—p‚ÌsingletonƒT[ƒrƒX‚ğì‚é‚×‚«
-		/// </summary>
-		public static Queue MessageQueue = new Queue(); 
-
-		public GreeterService(ILogger<GreeterService> logger)
-		{
-			_logger = logger;
-		}
-
-		public override Task<HelloReply> SayHello(HelloRequest request, ServerCallContext context)
-		{
-			//_logger.LogInformation($"Saying hello to {request.Name} sv time:{DateTime.Now.ToString("HH:mm:ss.FFF")}");
-
-			var message = $"Hello {request.Name} sv time:{DateTime.Now.ToString("HH:mm:ss.FFF")}";
-			//IPersistentQueue queue = new PersistentQueue("queue_a");
-
-#if true
-			//«‚±‚Ìˆ—‚ª–³‚¯‚ê‚ÎAA7`8ms‚Åˆ—‚ªŠ®—¹‚·‚éB‚±‚Ìˆ—‚ª‚ ‚é‚Æ70`90msm‚à‚©‚©‚éB
-			//Enqueue(message);
-			lock (MessageQueue.SyncRoot)
-			{
-				MessageQueue.Enqueue(message);
-			}
-
-			//ƒNƒ‰ƒCƒAƒ“ƒgƒ^ƒCƒ€ƒAƒEƒg‚ÌƒeƒXƒg—p
-			//120•ª
-			//Thread.Sleep(1000 * 60 * 120);
-
-#else
-			//«‚±‚Ìˆ—‚Í‚È‚º‚©“®ì‚µ‚È‚¢B“ñü–Ú‚ªDiskQueue‚Ì’†‚ÅASystem.IO.IOException‚ª”­¶‚µAæ‚Éi‚Ü‚È‚­‚È‚éB
-			//Œ´ˆö‚Í•s–¾BB
-			if (_queue == null)
-			{
-				_queue = PersistentQueue.WaitFor("queue_a", TimeSpan.FromSeconds(30));
-				_session = _queue.OpenSession();
-			}
-			_session.Enqueue(Encoding.UTF8.GetBytes(message));
-#endif
-
-			//”ñ“¯Šúƒƒ\ƒbƒh‚ğg—p‚µ‚Ä‚àe‚Ìƒƒ\ƒbƒh©‘Ì‚Í”ñ“¯Šúˆ—‚ğ‘Ò‚Â‚½‚ß«”\‚Í•Ï‚í‚ç‚È‚¢B
-			return Task.FromResult(new HelloReply
-			{
-				Message = message
-			}); ;
-		}
-
-		IPersistentQueue _queue = null;
-		IPersistentQueueSession _session = null;
-
-		private async Task Enqueue(string message)
-		{
-			//			lock(_lock)
-			using (var queue = PersistentQueue.WaitFor("queue_a", TimeSpan.FromSeconds(30)))
-			using (var session = queue.OpenSession())
-			{
-				for (int i = 0; i < 100; i++)
-				{
-					session.Enqueue(Encoding.UTF8.GetBytes(message));
-				}
-				session.Flush();
-			}
-			return;
-		}
+		return Task.FromResult(new HelloReply { Message = message });
 	}
 }

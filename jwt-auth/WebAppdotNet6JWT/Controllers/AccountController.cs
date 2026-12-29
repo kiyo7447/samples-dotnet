@@ -1,65 +1,30 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebAppdotNet6JWT.Models;
-namespace WebAppdotNet6JWT.Controllers
+using WebAppdotNet6JWT.Services;
+
+namespace WebAppdotNet6JWT.Controllers;
+
+[Route("api/[controller]/[action]")]
+[ApiController]
+public class AccountController(JwtSettings jwtSettings, UserStore users) : ControllerBase
 {
-    [Route("api/[controller]/[action]")]
-    [ApiController]
-    public class AccountController : ControllerBase
+    /// <summary>ユーザー名とパスワードを確認して、トークンを発行する。</summary>
+    [HttpPost]
+    public ActionResult<UserTokens> GetToken(UserLogins userLogins)
     {
-        private readonly JwtSettings jwtSettings;
-        public AccountController(JwtSettings jwtSettings)
+        var user = users.Authenticate(userLogins.UserName, userLogins.Password);
+        if (user is null)
         {
-            this.jwtSettings = jwtSettings;
+            // どちらが間違っているかは伝えない。
+            return Unauthorized("ユーザ名もしくは、パスワードが間違っています。");
         }
-        private IEnumerable<Users> logins = new List<Users>() {
-            new Users() {
-                    Id = Guid.NewGuid(),
-                        EmailId = "adminakp@gmail.com",
-                        UserName = "Admin",
-                        Password = "Admin",
-                },
-                new Users() {
-                    Id = Guid.NewGuid(),
-                        EmailId = "adminakp@gmail.com",
-                        UserName = "User1",
-                        Password = "Admin",
-                }
-        };
-        [HttpPost]
-        public IActionResult GetToken(UserLogins userLogins)
-        {
-            try {
-                var Token = new UserTokens();
-                var Valid = logins.Any(x => x.UserName.Equals(userLogins.UserName, StringComparison.OrdinalIgnoreCase));
-                if (Valid) {
-                    var user = logins.FirstOrDefault(x => x.UserName.Equals(userLogins.UserName, StringComparison.OrdinalIgnoreCase));
-                    Token = JwtHelpers.JwtHelpers.GenTokenkey(new UserTokens() {
-                        EmailId = user.EmailId,
-                        GuidId = Guid.NewGuid(),
-                        UserName = user.UserName,
-                        Id = user.Id,
-                    }, jwtSettings);
-                }
-                else {
-                    return BadRequest($"ユーザ名もしくは、パスワードが間違っています。");
-                }
-                return Ok(Token);
-            }
-            catch (Exception ex) {
-                throw;
-            }
-        }
-        /// <summary>
-        /// Get List of UserAccounts
-        /// </summary>
-        /// <returns>List Of UserAccounts</returns>
-        [HttpGet]
-        [Authorize(AuthenticationSchemes = Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)]
-        public IActionResult GetList()
-        {
-            return Ok(logins);
-        }
+
+        return JwtHelpers.JwtHelpers.CreateToken(user, jwtSettings);
     }
+
+    /// <summary>ユーザーの一覧を返す。トークンが必要。</summary>
+    [HttpGet]
+    [Authorize]
+    public IEnumerable<UserSummary> GetList() => users.GetAll();
 }

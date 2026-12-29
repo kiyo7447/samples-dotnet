@@ -1,0 +1,35 @@
+@page "/todo"
+
+<h1>ToDo（残り@(items.Count(i => !i.IsDone))件）</h1>
+
+<form @onsubmit="Add">
+    <input class="form-control" @bind="title" placeholder="やること" aria-label="やること" />
+    <button class="btn btn-primary mt-2">追加</button>
+</form>
+
+<ul class="list-unstyled mt-3">
+    @foreach (var item in items)
+    {
+        <li @key="item">
+            <label><input type="checkbox" @bind="item.IsDone" /> @item.Title</label>
+        </li>
+    }
+</ul>
+
+@code {
+    class Item
+    {
+        public string Title { get; init; }
+        public bool IsDone { get; set; }
+    }
+
+    List<Item> items = new List<Item>();
+    string title;
+
+    void Add()
+    {
+        if (string.IsNullOrWhiteSpace(title)) return;
+        items.Add(new Item { Title = title.Trim() });
+        title = "";
+    }
+}

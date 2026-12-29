@@ -1,44 +1,14 @@
-﻿namespace WebAppdotNet6JWT.Models;
+namespace WebAppdotNet6JWT.Models;
+
 public class JwtSettings
 {
-    public bool ValidateIssuerSigningKey
-    {
-        get;
-        set;
-    }
-    public string IssuerSigningKey
-    {
-        get;
-        set;
-    }
-    public bool ValidateIssuer
-    {
-        get;
-        set;
-    } = true;
-    public string ValidIssuer
-    {
-        get;
-        set;
-    }
-    public bool ValidateAudience
-    {
-        get;
-        set;
-    } = true;
-    public string ValidAudience
-    {
-        get;
-        set;
-    }
-    public bool RequireExpirationTime
-    {
-        get;
-        set;
-    }
-    public bool ValidateLifetime
-    {
-        get;
-        set;
-    } = true;
+    /// <summary>署名キー。HMAC-SHA256では32バイト以上が必要。ソースには書かず、user-secretsや環境変数で渡す。</summary>
+    public string IssuerSigningKey { get; set; } = "";
+
+    public string ValidIssuer { get; set; } = "";
+
+    public string ValidAudience { get; set; } = "";
+
+    /// <summary>トークンの有効期間（分）</summary>
+    public int ExpiresInMinutes { get; set; } = 60;
 }

@@ -1,23 +1,11 @@
-﻿using System;
 using Grpc.Net.Client;
-using System.Reflection;
+using gRPCServer;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+using var channel = GrpcChannel.ForAddress(args.FirstOrDefault() ?? "http://localhost:5010");
+var client = new Hello.HelloClient(channel);
 
-// オブジェクトからネームスペースを取得
-// 空のネームスペースを表示となった
-Console.WriteLine(typeof(Program).Namespace);
+var reply = await client.SayHelloAsync(
+    new HelloRequest { Name = "World" },
+    deadline: DateTime.UtcNow.AddSeconds(10));
 
-MethodBase method = MethodBase.GetCurrentMethod();
-Type type = method.DeclaringType;
-string namespaceName = type.Namespace;
-// 空のネームスペースを表示となった
-Console.WriteLine("現在のネームスペース: " + namespaceName);
-
-// クライアントサイド
-using var channel = GrpcChannel.ForAddress("http://localhost:5010");
-var client = new gRPCServer.Hello.HelloClient(channel);
-
-var reply = client.SayHello(new gRPCServer.HelloRequest { Name = "World" });
 Console.WriteLine("Greeting: " + reply.Message);

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 
 namespace RetailService
 {
@@ -27,7 +27,12 @@ namespace RetailService
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddControllers().ConfigureApplicationPartManager(manager => {
-                manager.FeatureProviders.Add(new ControllerFeatureProvider(Configuration));
+                // 既定のプロバイダーが残っていると絞り込みが効かないため、置き換える。
+				foreach (var provider in manager.FeatureProviders.OfType<Microsoft.AspNetCore.Mvc.Controllers.ControllerFeatureProvider>().ToList())
+				{
+					manager.FeatureProviders.Remove(provider);
+				}
+				manager.FeatureProviders.Add(new ControllerFeatureProvider(Configuration));
             });
 
             

@@ -7,14 +7,24 @@ SignalRを使ったチャットのサンプルです。送信したメッセー�
 `Chat/` の主なファイルは次のとおりです。
 
 - `ChatHub.cs`: SignalRのハブ
-- `Startup.cs`: SignalRの設定
-- `index.html`、`index.ts`: 画面
+- `Program.cs`: SignalRの設定
+- `wwwroot/index.html`、`index.ts`: 画面
 
 ## 環境
 
-- .NET Framework 4.5.1
-- ASP.NET SignalR / jQuery / TypeScript
+- .NET 10 SDK
+- Node.js（`index.ts` を変更するときだけ必要）
 
-## 開き方
+## 実行方法
 
-`Chat.sln` をVisual Studioで開きます。
+```sh
+dotnet run --project Chat
+```
+
+http://localhost:5081/ を2つのタブで開くと、送信したメッセージが両方に表示されます。
+
+`index.ts` を変更したときは、`Chat` フォルダで `npm ci` と `npm run build` を実行して `wwwroot/index.js` を作り直します。
+
+## 補足
+
+2014年に作った.NET Framework版から移植しました。`packages/` と `Chat/Scripts/` は当時のファイルで、現在は使っていません。

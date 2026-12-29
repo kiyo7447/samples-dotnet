@@ -19,9 +19,9 @@ namespace WindowsService
 		public Worker(ILogger<Worker> logger, IOptions<AppSettings> appSettings)
 		{
 			_logger = logger;
-			//�}�W�b�N�X�g�����O��appsettings.json�ֈړ�
+			//マジックストリングはappsettings.jsonへ移動
 			//_appSettings.WatchFolder = @"D:\temp";
-			//��
+			//↓
 			_appSettings = appSettings.Value;
 		}
 		protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -40,14 +40,18 @@ namespace WindowsService
 		public override Task StartAsync(CancellationToken cancellationToken)
 		{
 			_logger.LogInformation("Service Starting");
-			if (!Directory.Exists(_appSettings.WatchFolder))
+			if (string.IsNullOrEmpty(_appSettings.WatchFolder))
 			{
-				_logger.LogWarning($"Please make sure the InputFolder [{_appSettings.WatchFolder}] exists, then restart the service.");
-				return Task.CompletedTask;
+				_logger.LogWarning("監視するフォルダーを、設定のAppSettings:WatchFolderに指定してください。");
+				return base.StartAsync(cancellationToken);
 			}
 
+			// 相対パスは、実行ファイルのあるフォルダーを基準にする。
+			_appSettings.WatchFolder = Path.GetFullPath(_appSettings.WatchFolder, AppContext.BaseDirectory);
+			Directory.CreateDirectory(_appSettings.WatchFolder);
+
 			_logger.LogInformation($"Binding Events from Input Folder: {_appSettings.WatchFolder}");
-			//*.TXT���Ď����܂��B�˂��ׂẴt�@�C�����Ď����܂�
+			//*.TXTを監視します。⇒すべてのファイルを監視します
 			_folderWatcher = new FileSystemWatcher(_appSettings.WatchFolder, _appSettings.RepresentsTest)
 			{
 				NotifyFilter = NotifyFilters.CreationTime | NotifyFilters.LastWrite | NotifyFilters.FileName |
@@ -128,14 +132,17 @@ namespace WindowsService
 		public override async Task StopAsync(CancellationToken cancellationToken)
 		{
 			_logger.LogInformation("Stopping Service");
-			_folderWatcher.EnableRaisingEvents = false;
+			if (_folderWatcher is not null)
+			{
+				_folderWatcher.EnableRaisingEvents = false;
+			}
 			await base.StopAsync(cancellationToken);
 		}
 
 		public override void Dispose()
 		{
 			_logger.LogInformation("Disposing Service");
-			_folderWatcher.Dispose();
+			_folderWatcher?.Dispose();
 			base.Dispose();
 		}
 	}

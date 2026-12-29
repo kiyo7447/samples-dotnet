@@ -1,21 +1,28 @@
-# Blazor（プレビュー期）のサンプル
+# Blazor WebAssembly のサンプル
 
-2018年当時の実験的なBlazorを試したサンプルです。現在のBlazorとはパッケージ名やAPIが異なります。
+Blazor WebAssemblyの画面、JavaScriptとの連携、SignalRのチャット、画面とサーバーで共通の入力チェックを試すサンプルです。2018年の実験版で作ったものを、.NET 10へ移植しました。
 
 ## 構成
 
 - `BlazorTest.Client/`: 画面。カウンター、双方向バインディング、ToDo、チャット、従業員の一覧と編集、位置情報など
-- `BlazorTest.Server/`: サーバー。チャット用の `ChatHub` を含む
+- `BlazorTest.Server/`: APIとチャット用の `ChatHub`。画面の配信も行う
 - `BlazorTest.Shared/`: 共通のモデル
 - `BlazorTest.Library/`: コンポーネントとJavaScript連携のライブラリ
-- `BlazorTest.Pages/`: ライブラリの動作確認用ページ
-- `BlazorTest.ConsoleApps/`: コンソールアプリ
+- `BlazorTest.Pages/`: ページを含むライブラリ（`/libtest`）
+- `BlazorTest.ConsoleApps/`: 画面と同じ入力チェックを使い、APIを呼び出すコンソールアプリ
 
 ## 環境
 
-- .NET Core 2.1 / .NET Standard 2.0
-- `Microsoft.AspNetCore.Blazor`（プレビュー版）
+.NET 10 SDK
 
-## 開き方
+## 実行方法
 
-`BlazorTest.sln` をVisual Studioで開きます。
+```sh
+dotnet run --project BlazorTest.Server --launch-profile BlazorTest.Server
+```
+
+http://localhost:40297/ を開きます。起動したまま、別のターミナルでコンソールアプリも試せます。
+
+```sh
+dotnet run --project BlazorTest.ConsoleApps
+```

@@ -1,41 +1,30 @@
-﻿using System;
+using System.Text;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
-using System.Text;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
-
-// 認証を入れる対応
-//var factory = new ConnectionFactory() { HostName = "localhost" };
-// ↓
-var factory = new ConnectionFactory()
+var factory = new ConnectionFactory
 {
+    // Dockerで設定した認証情報（ipc/RabbitMQ/Dockerfile）
     HostName = "localhost",
-    UserName = "admin",  // ここにユーザー名を設定
-    Password = "admin"   // ここにパスワードを設定
+    UserName = "admin",
+    Password = "admin"
 };
 
-using (var connection = factory.CreateConnection())
-using (var channel = connection.CreateModel())
+await using var connection = await factory.CreateConnectionAsync();
+await using var channel = await connection.CreateChannelAsync();
+
+// RabbitMQ 4.xの新しい版は、durableでもexclusiveでもないキューの作成を拒否する。
+await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
+
+var consumer = new AsyncEventingBasicConsumer(channel);
+consumer.ReceivedAsync += (_, ea) =>
 {
-    channel.QueueDeclare(queue: "hello",
-                         durable: false,
-                         exclusive: false,
-                         autoDelete: false,
-                         arguments: null);
+    var message = Encoding.UTF8.GetString(ea.Body.Span);
+    Console.WriteLine($" [x] Received {message}");
+    return Task.CompletedTask;
+};
 
-    var consumer = new EventingBasicConsumer(channel);
-    consumer.Received += (model, ea) =>
-    {
-        var body = ea.Body.ToArray();
-        var message = Encoding.UTF8.GetString(body);
-        Console.WriteLine($" [x] Received {message}");
-    };
-    channel.BasicConsume(queue: "hello",
-                         autoAck: true,
-                         consumer: consumer);
+await channel.BasicConsumeAsync(queue: "hello", autoAck: true, consumer: consumer);
 
-    Console.WriteLine(" Press [enter] to exit.");
-    Console.ReadLine();
-}
+Console.WriteLine(" Press [enter] to exit.");
+Console.ReadLine();

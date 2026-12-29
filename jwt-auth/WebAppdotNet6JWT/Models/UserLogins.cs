@@ -1,22 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations;
-namespace WebAppdotNet6JWT.Models
+using System.ComponentModel.DataAnnotations;
+
+namespace WebAppdotNet6JWT.Models;
+
+public class UserLogins
 {
-    public class UserLogins
-    {
-        [Required]
-        public string UserName
-        {
-            get;
-            set;
-        }
-        [Required]
-        public string Password
-        {
-            get;
-            set;
-        }
-        public UserLogins()
-        {
-        }
-    }
+    [Required]
+    public string UserName { get; set; } = "";
+
+    [Required]
+    public string Password { get; set; } = "";
 }

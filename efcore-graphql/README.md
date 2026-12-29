@@ -1,17 +1,35 @@
-# .NET 5 Web アプリケーションのサンプル
+# Entity Framework Core と GraphQL のサンプル
 
-.NET 5のWebアプリケーションで、Entity Framework CoreとGraphQLを試したサンプルです。
+MySQLを使うWeb APIで、Entity Framework CoreとGraphQLを試したサンプルです。
 
 ## 構成
 
 - `EntityFrameworkCoreWebApplication/`: Entity Framework CoreでMySQLに接続するWeb API。Swaggerに対応
-- `GraphQLWebApplication/`: GraphQLのAPI。GraphQL Playgroundを使用
+- `GraphQLWebApplication/`: GraphQLのAPI。ブラウザーで試せるGraphiQLに対応
 
 ## 環境
 
-- .NET 5
-- MySQL（`Pomelo.EntityFrameworkCore.MySql` を使用）
+- .NET 10 SDK
+- MySQL 8.4（`MySql.EntityFrameworkCore` を使用）。Dockerがあれば `compose.yml` で起動できます
 
-## 注意
+## 実行方法
 
-実行する前に、`appsettings.json` などの接続文字列を自分の環境に合わせて変更してください。
+```sh
+docker compose up -d
+
+# GraphQL。開発環境ではテーブルとサンプルデータを自動で作成
+dotnet run --project GraphQLWebApplication/GraphQLWebApplication
+
+# Entity Framework Core。先にテーブルを作成（dotnet-efが必要）
+cd EntityFrameworkCoreWebApplication/EntityFrameworkCoreWebApplication
+dotnet ef database update
+dotnet run
+```
+
+GraphQLは `/ui/graphiql` で試せます。
+
+```graphql
+{ employees { id name } employee(id: 1) { name } }
+```
+
+接続先を変えるときは、`appsettings.json` の `DefaultConnection` を変更してください。

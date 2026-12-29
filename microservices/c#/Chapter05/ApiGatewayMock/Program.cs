@@ -16,7 +16,7 @@ var processCommand =
     {
       'r',
       ("r <user name> - to register a user with name <user name> with the Loyalty Program Microservice.",
-        async c => (true, await client.RegisterUser(c.Substring(1))))
+        async c => (true, await client.RegisterUser(c.Substring(1).Trim())))
     },
     {
       'q',
@@ -47,12 +47,21 @@ while (cont)
   foreach (var c in processCommand.Values)
     WriteLine(c.description);
   WriteLine("********************");
-  var cmd = ReadLine() ?? string.Empty;
+  // 入力が終わったときは終了する。
+  var cmd = ReadLine() ?? "x";
+  if (cmd.Length == 0) continue;
   if (processCommand.TryGetValue(cmd[0], out var command))
   {
-    var (@continue, response) = await command.handler(cmd);
-    await PrettyPrint(response);
-    cont = @continue;
+    try
+    {
+      var (@continue, response) = await command.handler(cmd);
+      await PrettyPrint(response);
+      cont = @continue;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or FormatException or InvalidOperationException or ArgumentOutOfRangeException)
+    {
+      WriteLine($"エラー: {ex.Message}");
+    }
   }
 }
 
@@ -86,7 +95,7 @@ static async Task PrettyPrint(HttpResponseMessage response)
   WriteLine($"status code: {response.StatusCode}");
   WriteLine("Headers: " + response.Headers.Aggregate("",
     (acc, h) => $"{acc}{NewLine}\t{h.Key}: {h.Value.Aggregate((hAcc, hVal) => $"{hAcc}{hVal}, ")}") ?? "");
-  if (response.Content.Headers.ContentLength > 0)
+  if (response.Content.Headers.ContentType?.MediaType?.EndsWith("json") == true)
     WriteLine(@$"Body:{NewLine}{
       JsonSerializer.Serialize(await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync()), new JsonSerializerOptions {WriteIndented = true})
     }");

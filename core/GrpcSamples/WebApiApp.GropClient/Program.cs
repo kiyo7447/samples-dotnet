@@ -14,14 +14,14 @@ namespace WebApiApp.GropClient
 			{
 #if true
 				//元のソース
-				var channel = GrpcChannel.ForAddress("https://localhost:5001");
+				using var channel = GrpcChannel.ForAddress(args.Length > 0 ? args[0] : "https://localhost:5001");
 #else
 				//リクエストのタイムアウトを設定
 				Console.WriteLine("Hello World!");
 				var httpClient = new HttpClient();
 				httpClient.Timeout = TimeSpan.FromSeconds(30);
 				var grpcChannelOptions = new GrpcChannelOptions() { HttpClient = httpClient };
-				var channel = GrpcChannel.ForAddress("https://localhost:5001", grpcChannelOptions);
+				using var channel = GrpcChannel.ForAddress("https://localhost:5001", grpcChannelOptions);
 				/*
 				3秒後にエラーが発生した
 				Grpc.Core.RpcException

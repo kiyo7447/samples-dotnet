@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "moduleDetection": "legacy",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "strict": true,
+    "types": [],
+    "outDir": "wwwroot",
+    "rootDir": "."
+  },
+  "files": [
+    "index.ts"
+  ]
+}

@@ -1,11 +1,12 @@
 ﻿namespace ProductCatalog
 {
+  using System;
   using System.Collections.Generic;
   using System.Linq;
   using Microsoft.AspNetCore.Mvc;
 
   [Route("/products")]
-  public class ProductCatalogController
+  public class ProductCatalogController : ControllerBase
   {
     private readonly IProductStore productStore;
 
@@ -13,13 +14,24 @@
 
     [HttpGet("")]
     [ResponseCache(Duration = 86400)]
-    public IEnumerable<ProductCatalogProduct> Get([FromQuery] string productIds)
+    public ActionResult<IEnumerable<ProductCatalogProduct>> Get([FromQuery] string productIds)
     {
-      var products = this.productStore.GetProductsByIds(ParseProductIdsFromQueryString(productIds));
-      return products;
+      if (!TryParseProductIds(productIds, out var ids))
+        return BadRequest("productIdsは、[1,2,3]の形で指定してください。");
+      return Ok(this.productStore.GetProductsByIds(ids));
     }
 
-    private static IEnumerable<int> ParseProductIdsFromQueryString(string productIdsString) => productIdsString.Split(',').Select(s => s.Replace("[", "").Replace("]", "")).Select(int.Parse);
+    private static bool TryParseProductIds(string? value, out List<int> ids)
+    {
+      ids = new List<int>();
+      foreach (var part in (value ?? "").Trim('[', ']').Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+      {
+        if (!int.TryParse(part, out var id))
+          return false;
+        ids.Add(id);
+      }
+      return ids.Count > 0;
+    }
   }
 
   public interface IProductStore
@@ -30,10 +42,10 @@
   public class ProductStore : IProductStore
   {
     public IEnumerable<ProductCatalogProduct> GetProductsByIds(IEnumerable<int> productIds) =>
-      productIds.Select(id => new ProductCatalogProduct(id, "foo" + id, "bar", new Money()));
+      productIds.Select(id => new ProductCatalogProduct(id, "foo" + id, "bar", new Money("JPY", 100 * id)));
   }
 
-  public record ProductCatalogProduct(int ProductId, string ProductName, string Description, Money Price);
+  public record ProductCatalogProduct(int ProductId, string ProductName, string ProductDescription, Money Price);
 
-  public record Money();
+  public record Money(string Currency, decimal Amount);
 }

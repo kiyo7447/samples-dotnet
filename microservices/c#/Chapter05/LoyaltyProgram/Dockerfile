@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/core/sdk:3.1 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY . .
 RUN dotnet restore "LoyaltyProgram/LoyaltyProgram.csproj"
@@ -14,9 +14,9 @@ RUN dotnet publish "LoyaltyProgram.csproj" -c Release -o /api/publish
 WORKDIR "/src/EventConsumer"
 RUN dotnet publish "EventConsumer.csproj" -c Release -o /consumer/publish
 
-FROM mcr.microsoft.com/dotnet/core/aspnet:3.1 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-EXPOSE 80
+EXPOSE 8080
 COPY --from=publish /api/publish ./api
 COPY --from=publish /consumer/publish ./consumer
-ENTRYPOINT dotnet $STARTUPDLL   
+ENTRYPOINT dotnet $STARTUPDLL

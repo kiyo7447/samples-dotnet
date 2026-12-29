@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SignalRのチャット</title>
+    <link rel="icon" href="data:," />
+    <script src="lib/signalr/signalr.min.js" defer></script>
+    <script src="chat.js" defer></script>
+</head>
+<body>
+    <p>接続の状態: <span id="status">接続中...</span></p>
+
+    <form id="form1">
+        <input type="text" id="message" aria-label="メッセージ" />
+        <button disabled>送信</button>
+        <ul id="list"></ul>
+    </form>
+
+    <form id="form2">
+        <input type="text" id="message2" aria-label="メッセージ2" />
+        <button disabled>送信</button>
+        <ul id="list2"></ul>
+    </form>
+</body>
+</html>

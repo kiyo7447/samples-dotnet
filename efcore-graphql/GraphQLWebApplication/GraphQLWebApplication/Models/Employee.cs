@@ -1,19 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
+namespace GraphQLWebApplication.Models;
 
-#nullable disable
-
-namespace GraphQLWebApplication.Models
+public class Employee
 {
-    public partial class Employee
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string Email { get; set; }
-        public string Mobile { get; set; }
-        public string Company { get; set; }
-        public string Address { get; set; }
-        public string ShortDescription { get; set; }
-        public string LongDescription { get; set; }
-    }
+    public int Id { get; set; }
+    public string? Name { get; set; }
+    public string? Email { get; set; }
+    public string? Mobile { get; set; }
+    public string? Company { get; set; }
+    public string? Address { get; set; }
+    public string? ShortDescription { get; set; }
+    public string? LongDescription { get; set; }
 }

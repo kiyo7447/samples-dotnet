@@ -5,3 +5,5 @@
 
 Install-Package Microsoft.AspNet.SignalR
 
+2026年追記：
+  ASP.NET Core SignalRに移植したため、サーバー側のパッケージの追加は不要です。

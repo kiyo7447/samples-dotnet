@@ -44,11 +44,6 @@ namespace ConsoleApp
 					servieces.AddHostedService<BizService>();
 				})
 				.UseSerilog()
-				.ConfigureLogging((hostContext, config) =>
-				{
-					config.AddConsole();
-					config.AddDebug();
-				})
 				//
 				.Build();
 

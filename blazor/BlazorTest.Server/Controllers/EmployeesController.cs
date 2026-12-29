@@ -25,16 +25,16 @@ namespace BlazorTest.Server.Controllers
             return Enumerable.Range(1, 5).Select(index => new Employee
             {
                 Id = index,
-                Birthday = DateTime.Now.AddDays(index),
+                Birthday = DateTime.Today.AddYears(-20 - index),
                 Name = rng.Next(-20, 55).ToString()
             });
         }
 
         //get api/Employee/Get
         [HttpGet("[action]")]
-        public IEnumerable<Employee> Get()
+        public async Task<IEnumerable<Employee>> Get()
         {
-			Thread.Sleep(1000);
+			await Task.Delay(1000);
             return new Employee[] { new Employee {Id = 1, Code = "000002" } ,new Employee {Id = 2, Code = "000003" } };
         }
        
@@ -42,12 +42,17 @@ namespace BlazorTest.Server.Controllers
         [HttpGet("[action]/{code}")]
         public Employee Get(string code)
         {
-            return new Employee {Id = 1,Code = "000001" };
+            return new Employee { Id = 1, Code = code };
         }
 
         [HttpPost("[action]")]
-        public IEnumerable<Employee> Update([FromBody]IEnumerable<Employee> employees)
+        public async Task<ActionResult<IEnumerable<Employee>>> Update([FromBody] List<Employee> employees)
         {
+            if (employees is null || employees.Count == 0)
+            {
+                return BadRequest("従業員を1件以上指定してください。");
+            }
+
             //パラメータの表示
             employees.All(e => {
                 Debug.WriteLine($"Id:{e.Id}, Code:{e.Code}, Name:{e.Name}, Birthday:{e.Birthday}, Age:{e.Age}");
@@ -90,7 +95,7 @@ namespace BlazorTest.Server.Controllers
             });
 
 
-            Thread.Sleep(400);
+            await Task.Delay(400);
 
 			var dbEmployee = new DbEmployee();
 			var fromEmp = employees.FirstOrDefault<Employee>();

@@ -1,29 +1,33 @@
 using Grpc.Core;
-using Grpc.Net.Client;
-using HelloService;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace GreetService
 {
+	/// <summary>
+	/// SayHelloは、自分自身のHelloer.SayHelloとGreeter.SayHello2をgRPCで順に呼び出す。
+	/// クライアントはStartupで登録し、チャネルを使い回す。
+	/// </summary>
 	public class GreeterService : Greeter.GreeterBase
 	{
 		private readonly ILogger<GreeterService> _logger;
-		public GreeterService(ILogger<GreeterService> logger)
+		private readonly HelloService.Helloer.HelloerClient _helloerClient;
+		private readonly Greeter.GreeterClient _greeterClient;
+
+		public GreeterService(
+			ILogger<GreeterService> logger,
+			HelloService.Helloer.HelloerClient helloerClient,
+			Greeter.GreeterClient greeterClient)
 		{
 			_logger = logger;
+			_helloerClient = helloerClient;
+			_greeterClient = greeterClient;
 		}
 
 		public override Task<HelloReply> SayHello2(HelloRequest request, ServerCallContext context)
 		{
-			var httpContext = context.GetHttpContext();
-			var c = httpContext.Request.Headers.Count;
-
-			_logger.LogInformation($"HttpContext.Request.Headers.Count:{c}");
+			_logger.LogInformation("SayHello2 Headers.Count:{Count}", context.GetHttpContext().Request.Headers.Count);
 
 			return Task.FromResult(new HelloReply
 			{
@@ -32,52 +36,26 @@ namespace GreetService
 			});
 		}
 
-		public override Task<HelloReply> SayHello(HelloRequest request, ServerCallContext context)
+		public override async Task<HelloReply> SayHello(HelloRequest request, ServerCallContext context)
 		{
-			var httpContext = context.GetHttpContext();
-			var c = httpContext.Request.Headers.Count;
+			_logger.LogInformation("SayHello Headers.Count:{Count}", context.GetHttpContext().Request.Headers.Count);
 
-			_logger.LogInformation($"HttpContext.Request.Headers.Count:{c}");
+			// 呼び出し元のキャンセルと期限を、内側の呼び出しにも伝える。
+			var hello = await _helloerClient.SayHelloAsync(
+				new HelloService.HelloRequest { Name = request.Name },
+				deadline: context.Deadline,
+				cancellationToken: context.CancellationToken);
 
-			var msg = request.Name;
-			try
-			{
-				//���̃\�[�X
-				var channel = GrpcChannel.ForAddress("https://localhost:5001");
-				var client = new Helloer.HelloerClient(channel);
-				//���̃\�[�X
-				var response = client.SayHello(
-					new HelloService.HelloRequest { Name = msg});
+			var hello2 = await _greeterClient.SayHello2Async(
+				new HelloRequest { Name = hello.Hello.Message },
+				deadline: context.Deadline,
+				cancellationToken: context.CancellationToken);
 
-				msg = response.Hello.Message;
-
-			}
-			catch (Exception ex)
-			{
-				throw new SystemException("", ex);
-			}
-			try
-			{
-				//���̃\�[�X
-				var channel = GrpcChannel.ForAddress("https://localhost:5001");
-				var client = new Greeter.GreeterClient(channel);
-				//���̃\�[�X
-				var response = client.SayHello2(
-					new HelloRequest { Name = msg });
-
-				msg = response.Hello.Message;
-			}
-			catch (Exception ex)
-			{
-				throw new SystemException("", ex);
-
-			}
-
-			return Task.FromResult(new HelloReply
+			return new HelloReply
 			{
 				ResultStatus = ResultStatus.Ok,
-				Hello = new Hello { Message = "Greeter.SayHello:" + msg }
-			});
+				Hello = new Hello { Message = "Greeter.SayHello:" + hello2.Hello.Message }
+			};
 		}
 	}
 }

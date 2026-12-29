@@ -16,8 +16,22 @@
 
 ## 環境
 
-- C#: .NET 5
-- Node.js: 各章のREADMEを参照
+- C#: .NET 10 SDK。`Chapter06` はSQL Serverも必要
+- Node.js: 22以降とDocker。`chapter-5` はMongoDBとRabbitMQを `docker compose` で起動
+
+## C#の `Chapter06` の実行方法
+
+1. `MSSQL_SA_PASSWORD` を環境変数に設定し、`Chapter06` で `docker compose up -d` を実行します。SQL ServerのEULAへの同意が必要です。
+2. `ShoppingCart/databse-scripts/create-shopping-cart-db.sql` を実行して、データベースを作成します。
+3. 接続文字列を環境変数 `ConnectionStrings__ShoppingCart` に設定し、`ProductCatalog` と `ShoppingCart` を起動します。
+
+設定 `EventStore=KurrentDB` を指定すると、イベントの保存先をKurrentDB（旧EventStoreDB）に切り替えます。
+
+## 確認していないこと
+
+- `chapter-5` は、MongoDBを簡易的な代替に置き換えて動作を確認しました。コンテナーでの起動は確認していません。
+- KurrentDBへの切り替えは、ビルドだけを確認しました。
+- `chapter-6`（Terraform）とAKSへの配置は、更新も実行もしていません。
 
 ## ライセンス
 

@@ -1,24 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using GraphQL.Types;
 using GraphQLWebApplication.Models;
 
-namespace GraphQLWebApplication.GraphQL
+namespace GraphQLWebApplication.GraphQL;
+
+public class EmployeeType : ObjectGraphType<Employee>
 {
-    public class EmployeeType : ObjectGraphType<Employee>
+    public EmployeeType()
     {
-        public EmployeeType()
-        {
-            Field(a => a.Id);
-            Field(a => a.Name);
-            Field(a => a.Email);
-            Field(a => a.Mobile);
-            Field(a => a.Company);
-            Field(a => a.Address);
-            Field(a => a.ShortDescription);
-            Field(a => a.LongDescription);
-        }
+        Name = "Employee";
+        Field(a => a.Id);
+        // データベースでNULLになる列は、nullableにする。
+        Field(a => a.Name, nullable: true);
+        Field(a => a.Email, nullable: true);
+        Field(a => a.Mobile, nullable: true);
+        Field(a => a.Company, nullable: true);
+        Field(a => a.Address, nullable: true);
+        Field(a => a.ShortDescription, nullable: true);
+        Field(a => a.LongDescription, nullable: true);
     }
 }

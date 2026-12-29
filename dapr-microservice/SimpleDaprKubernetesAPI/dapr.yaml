@@ -1,0 +1,19 @@
+# Dapr CLIで2つのアプリをまとめて起動する。
+#   dapr run -f .
+# （以前使っていたTyeは、開発が終了した）
+version: 1
+common:
+  resourcesPath: ./components
+apps:
+  - appID: simplefrontend
+    appDirPath: ./SimpleFrontend/
+    appPort: 5005
+    command: ["dotnet", "run", "--no-launch-profile", "--urls", "http://localhost:5005"]
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+  - appID: simplebackend
+    appDirPath: ./SimpleBackend/
+    appPort: 5000
+    command: ["dotnet", "run", "--no-launch-profile", "--urls", "http://localhost:5000"]
+    env:
+      ASPNETCORE_ENVIRONMENT: Development

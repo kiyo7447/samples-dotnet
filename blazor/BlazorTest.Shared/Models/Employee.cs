@@ -26,7 +26,16 @@ namespace BlazorTest.Shared
 
         public int Salary { get; set; }
 
-        public int Age => DateTime.Now.Year - Birthday.Year;
+        public int Age
+        {
+            get
+            {
+                var today = DateTime.Today;
+                var age = today.Year - Birthday.Year;
+                // 今年の誕生日がまだなら、1歳引く。
+                return Birthday.Date > today.AddYears(-age) ? age - 1 : age;
+            }
+        }
 
         public bool Validation()
         {

@@ -22,20 +22,6 @@ dotnet new console -o TwoWayNamedPipeClient
 cd TwoWayNamedPipeClient
 dotnet build && dotnet run
 ```
-# エラー
-## 日本語が文字化けする。
-```powershell
-# サーバーサイド（エンコーディング指定）
-using (StreamWriter sw = new StreamWriter(pipeServer, System.Text.Encoding.UTF8))
-using (StreamReader sr = new StreamReader(pipeServer, System.Text.Encoding.UTF8))
-{
-    // 以前のコード
-}
-# クライアントサイド（エンコーディング指定）
-using (StreamWriter sw = new StreamWriter(pipeClient, System.Text.Encoding.UTF8))
-using (StreamReader sr = new StreamReader(pipeClient, System.Text.Encoding.UTF8))
-{
-    // 以前のコード
-}
-```
-しかし、これは処理がうまく動かなかった。
+# 日本語の文字化けについて
+
+コンソールの文字コードが原因で、双方向のサンプルの日本語が化けることがあります。サーバーとクライアントの両方で、`Console.InputEncoding` と `Console.OutputEncoding` をUTF-8にして対応しています。パイプの通信は、`StreamReader` と `StreamWriter` の既定でUTF-8になります。

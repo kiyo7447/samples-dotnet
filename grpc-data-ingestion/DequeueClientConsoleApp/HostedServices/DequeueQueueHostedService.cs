@@ -1,100 +1,68 @@
-﻿using DequeueClientConsoleApp;
+using System.Diagnostics;
+using System.Text;
 using DiskQueue;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 
-namespace GrpcGreeter.HostedServices
+namespace DequeueClientConsoleApp;
+
+/// <summary>ファイルのキューから、一定の間隔でメッセージをまとめて取り出す。</summary>
+public class DequeueQueueHostedService(
+	IOptions<AppSettings> options,
+	ILogger<DequeueQueueHostedService> logger) : BackgroundService
 {
-	public class DequeueQueueHostedService : IHostedService, IDisposable
+	private readonly AppSettings settings = options.Value;
+
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
-		private int executionCount = 0;
-		private readonly ILogger<DequeueQueueHostedService> _logger;
-		private readonly IOptions<AppSettings> _settings;
-		private Timer _timer;
+		var queuePath = QueuePath.Resolve(settings.QueuePath);
+		logger.LogInformation("取り出しを開始します。QueuePath={QueuePath}", queuePath);
 
-		public DequeueQueueHostedService(IOptions<AppSettings> settings, ILogger<DequeueQueueHostedService> logger)
+		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(settings.DoWorkTimeSpan));
+		try
 		{
-			_logger = logger;
-			_settings = settings;
-		}
-
-		public Task StartAsync(CancellationToken stoppingToken)
-		{
-			_logger.LogInformation("Timed Hosted Service running.");
-
-			_timer = new Timer(DoWork, null, TimeSpan.Zero,
-				TimeSpan.FromSeconds(_settings.Value.DoWorkTimeSpan));
-
-			return Task.CompletedTask;
-		}
-
-		private void DoWork(object state)
-		{
-
-			var count = Interlocked.Increment(ref executionCount);
-			//_logger.LogInformation(
-			//	"Timed Hosted Service is working. Count: {Count}", count);
-
-			Console.Write(".");
-#if true
-			var queuePath = Debugger.IsAttached ? @".\..\..\..\..\GrpcGreeterServer\queue_a" : @".\..\..\..\..\GrpcGreeterServer\bin\Debug\netcoreapp3.1\queue_a";
-			//			Console.WriteLine(new DirectoryInfo(queuePath).FullName + $"{_settings.Value.QueueAccessTimeout}");
-			using (var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(_settings.Value.QueueAccessTimeout)))
-#else
-			using (var queue = PersistentQueue.WaitFor(@"queue_a", TimeSpan.FromSeconds(_settings.Value.QueueAccessTimeout)))
-#endif
-			using (var session = queue.OpenSession())
+			do
 			{
-				var start = Environment.TickCount;
-				var cnt = 0;
-				var byteCount = 0;
-				while (true)
+				try
 				{
-					var data = session.Dequeue();
-					if (data == null)
-					{
-						if (cnt > 0)
-							session.Flush();
-						break;
-					}
-					else
-					{
-						Interlocked.Increment(ref cnt);
-						byteCount += data.Length;
-						_logger.LogDebug($"{Encoding.UTF8.GetString(data)}, cnt={cnt}");
-					}
+					DequeueAll(queuePath);
 				}
-				if (cnt > 0)
+				catch (Exception ex)
 				{
-					Console.Out.WriteLine();
-					_logger.LogInformation($"一括Dequeue処理, 処理メッセージ数={cnt:N0}, データ量={byteCount:N0}byte, 処理時間={Environment.TickCount - start:N0}ms");
-					//Console.WriteLine($"一括Dequeue処理, cnt={cnt}, 処理時間={Environment.TickCount - start}ms");
+					// キューが使用中だったときなど。次の周期でやり直す。
+					logger.LogWarning(ex, "取り出しに失敗しました。次の周期で再試行します。");
 				}
 			}
+			while (await timer.WaitForNextTickAsync(stoppingToken));
 		}
-
-		public Task StopAsync(CancellationToken stoppingToken)
+		catch (OperationCanceledException)
 		{
-			_logger.LogInformation("Timed Hosted Service is stopping.");
-
-			_timer?.Change(Timeout.Infinite, 0);
-
-			return Task.CompletedTask;
-		}
-
-		public void Dispose()
-		{
-			_timer?.Dispose();
+			// 停止の要求
 		}
 	}
 
+	private void DequeueAll(string queuePath)
+	{
+		using var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(settings.QueueAccessTimeout));
+		using var session = queue.OpenSession();
+
+		var start = Stopwatch.GetTimestamp();
+		var count = 0;
+		var byteCount = 0;
+		while (session.Dequeue() is { } data)
+		{
+			count++;
+			byteCount += data.Length;
+			logger.LogDebug("{Message}, count={Count}", Encoding.UTF8.GetString(data), count);
+		}
+
+		if (count > 0)
+		{
+			// Flushするまで、取り出したことは確定しない。
+			session.Flush();
+			logger.LogInformation("一括Dequeue処理, 処理メッセージ数={Count:N0}, データ量={Bytes:N0}byte, 処理時間={Elapsed:N0}ms",
+				count, byteCount, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+		}
+	}
 }

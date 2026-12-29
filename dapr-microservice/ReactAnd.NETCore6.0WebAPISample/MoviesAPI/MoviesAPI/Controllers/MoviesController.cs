@@ -20,34 +20,24 @@ namespace MoviesAPI.Controllers
 		[HttpPost]
 		public async Task<ActionResult<Movie>> AddMovie(Movie movie)
 		{
-			if (_movieContext == null)
-			{
-				return NotFound();
-			}
+			// IDはサーバーで決める。
+			movie.Id = Guid.NewGuid();
 			_movieContext.MoviesList.Add(movie);
 			await _movieContext.SaveChangesAsync();
-			return movie;
+			return CreatedAtAction(nameof(GetMovie), new { id = movie.Id }, movie);
 		}
 
 
 		[HttpGet]
 		public async Task<ActionResult<IEnumerable<Movie>>> GetMovies()
 		{
-			if (_movieContext == null)
-			{
-				return NotFound();
-			}
 			return await _movieContext.MoviesList.ToListAsync();
 		}
 
 		//GET : api/movies/id
 		[HttpGet("{id}")]
-		public async Task<ActionResult<Movie>> GetMovies(Guid id)
+		public async Task<ActionResult<Movie>> GetMovie(Guid id)
 		{
-			if (_movieContext == null)
-			{
-				return NotFound();
-			}
 
 			var movie = await _movieContext.MoviesList.FindAsync(id);
 			if (movie == null)
@@ -64,10 +54,14 @@ namespace MoviesAPI.Controllers
 			{
 				return BadRequest();
 			}
-			_movieContext.Entry(movie).State = EntityState.Modified;
+			var current = await _movieContext.MoviesList.FindAsync(id);
+			if (current == null)
+			{
+				return NotFound();
+			}
+			_movieContext.Entry(current).CurrentValues.SetValues(movie);
 			await _movieContext.SaveChangesAsync();
-			var updatedMovie = _movieContext.MoviesList.FirstOrDefaultAsync(x => x.Id == id);
-			return movie;
+			return current;
 		}
 
 		[HttpDelete("{id}")]

@@ -2,7 +2,7 @@
 # ただし、実際には、公式のRabbitMQイメージを使用する方が一般的です。
 
 # 基本イメージ
-FROM rabbitmq:3-management
+FROM rabbitmq:4-management
 
 # 管理ユーザー設定（オプション）
 ENV RABBITMQ_DEFAULT_USER=admin

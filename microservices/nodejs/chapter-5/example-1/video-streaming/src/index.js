@@ -1,5 +1,6 @@
 const express = require("express");
 const fs = require("fs");
+const { pipeline } = require("stream");
 
 //
 // Setup event handlers.
@@ -20,7 +21,11 @@ function setupHandlers(app) {
                 "Content-Type": "video/mp4",
             });
     
-            fs.createReadStream(videoPath).pipe(res);
+            pipeline(fs.createReadStream(videoPath), res, err => {
+                if (err && err.code !== "ERR_STREAM_PREMATURE_CLOSE") { // 視聴者が途中で閉じたときは無視する。
+                    console.error("動画の配信に失敗しました。", err);
+                }
+            });
         });
     });
 }
@@ -34,8 +39,13 @@ function startHttpServer() {
         setupHandlers(app);
         
         const port = process.env.PORT && parseInt(process.env.PORT) || 3000;
-        app.listen(port, () => {
-            resolve();
+        app.listen(port, err => {
+            // Express 5では、待ち受けに失敗したときもこのコールバックが呼ばれる。
+            if (err) {
+                reject(err);
+                return;
+            }
+            resolve(); // HTTP server is listening, resolve the promise.
         });
     });
 }
@@ -52,4 +62,5 @@ main()
     .catch(err => {
         console.error("Microservice failed to start.");
         console.error(err && err.stack || err);
+        process.exit(1); // 接続が残っていても終了する。
     });

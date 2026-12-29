@@ -1,4 +1,5 @@
-﻿using GreetService;
+﻿using Microsoft.Extensions.Configuration;
+using GreetService;
 using HelloService;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -14,11 +15,20 @@ namespace GrpcService
 {
 	public class Startup
 	{
+		public Startup(IConfiguration configuration) => Configuration = configuration;
+
+		public IConfiguration Configuration { get; }
+
 		// This method gets called by the runtime. Use this method to add services to the container.
 		// For more information on how to configure your application, visit https://go.microsoft.com/fwlink/?LinkID=398940
 		public void ConfigureServices(IServiceCollection services)
 		{
 			services.AddGrpc();
+
+			// 自分自身を呼び出すクライアント。接続先は設定のSelfAddressで変更できる。
+			var address = new Uri(Configuration["SelfAddress"] ?? "https://localhost:5001");
+			services.AddGrpcClient<HelloService.Helloer.HelloerClient>(o => o.Address = address);
+			services.AddGrpcClient<GreetService.Greeter.GreeterClient>(o => o.Address = address);
 		}
 
 		// This method gets called by the runtime. Use this method to configure the HTTP request pipeline.

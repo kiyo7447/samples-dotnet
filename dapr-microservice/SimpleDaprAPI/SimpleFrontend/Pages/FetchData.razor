@@ -3,10 +3,6 @@
 <PageTitle>Weather forecast</PageTitle>
 
 @using SimpleFrontend.Data
-@inject DaprClient Dapr
-@* Update
-@inject WeatherForecastService ForecastService
-*@
 <h1>Weather forecast</h1>
 
 <p>This component demonstrates fetching data from a service.</p>
@@ -43,10 +39,11 @@ else
 @code {
     private WeatherForecast[]? forecasts;
 
+    [Inject(Key = "simplebackend")]
+    private HttpClient Backend { get; set; } = default!;
+
     protected override async Task OnInitializedAsync()
     {
-        //forecasts = await ForecastService.GetForecastAsync(DateTime.Now);
-        // Update 
-        forecasts = await Dapr.InvokeMethodAsync<WeatherForecast[]>(HttpMethod.Get,"simplebackend","weatherforecast");
+        forecasts = await Backend.GetFromJsonAsync<WeatherForecast[]>("weatherforecast");
     }
 }

@@ -1,20 +1,27 @@
 # SignalR を使った簡単なチャットのサンプル
 
-ASP.NET SignalRの基本を試した、簡単なチャットのサンプルです。
+ASP.NET Core SignalRの基本を試した、簡単なチャットのサンプルです。
 
 ## 構成
 
 `Abe.Chat.SignalR/` の主なファイルは次のとおりです。
 
 - `ChatHub.cs`: SignalRのハブ
-- `Startup.cs`: SignalRの設定
-- `default.html`: 画面
+- `Program.cs`: SignalRの設定
+- `wwwroot/`: 画面
 
 ## 環境
 
-- .NET Framework 4.5.1
-- ASP.NET SignalR / jQuery
+- .NET 10 SDK
 
-## 開き方
+## 実行方法
 
-`Abe.Chat.SignalR.sln` をVisual Studioで開きます。
+```sh
+dotnet run --project Abe.Chat.SignalR
+```
+
+http://localhost:5080/ を2つのタブで開くと、送信したメッセージが両方に表示されます。
+
+## 補足
+
+2014年に作った.NET Framework版から移植しました。`packages/` と `Abe.Chat.SignalR/Scripts/` は当時のファイルで、現在は使っていません。

@@ -6,13 +6,19 @@ ASP.NET Coreで静的コンテンツを配信するときの、パフォーマ�
 
 `StaticContentSiteASPNETCoreFullPerformance/` の主なファイルは次のとおりです。
 
-- `Startup.cs`: ミドルウェアの設定
+- `Program.cs`: 応答の圧縮と `MapStaticAssets` の設定
 - `wwwroot/`: 静的コンテンツ
 - `Dockerfile`: コンテナー用の定義
 
 ## 環境
 
-- .NET 5
+.NET 10 SDK
+
+## 実行方法
+
+```sh
+dotnet run --project StaticContentSiteASPNETCoreFullPerformance
+```
 
 ## 参考
 

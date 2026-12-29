@@ -1,38 +1,37 @@
-﻿using System;
-using System.IO;
 using System.IO.Pipes;
 using System.Text;
 
-// See https://aka.ms/new-console-template for more information
-Console.WriteLine("Hello, World!");
+// 日本語を正しく読み書きするために、入出力をUTF-8にする。
+Console.InputEncoding = Encoding.UTF8;
+Console.OutputEncoding = Encoding.UTF8;
 
-// クライアントサイド
-using (NamedPipeClientStream pipeClient = new NamedPipeClientStream(".", "testpipe", PipeDirection.InOut))
-        {
-            Console.WriteLine("サーバーに接続中...");
-            pipeClient.Connect();
+await using var pipeClient = new NamedPipeClientStream(".", "testpipe-twoway", PipeDirection.InOut, PipeOptions.Asynchronous);
 
-            using (StreamWriter sw = new StreamWriter(pipeClient))
-            using (StreamReader sr = new StreamReader(pipeClient))
-            {
-                sw.AutoFlush = true;
+Console.WriteLine("サーバーに接続中...");
+await pipeClient.ConnectAsync(10_000);
 
-                while (true)
-                {
-                    Console.Write("サーバーに送るメッセージを入力してください: ");
-                    string messageToServer = Console.ReadLine();
+using var reader = new StreamReader(pipeClient, leaveOpen: true);
+await using var writer = new StreamWriter(pipeClient, leaveOpen: true) { AutoFlush = true };
 
-                    sw.WriteLine(messageToServer);
+while (true)
+{
+    Console.Write("サーバーに送るメッセージを入力してください（「終了」で終わる）: ");
+    // 入力が終わったとき（Ctrl+Z）も終了する。
+    var message = Console.ReadLine() ?? "終了";
+    await writer.WriteLineAsync(message);
 
-                    string messageFromServer = sr.ReadLine();
-                    Console.WriteLine($"サーバーから受信: {messageFromServer}");
+    var response = await reader.ReadLineAsync();
+    if (response is null)
+    {
+        Console.WriteLine("サーバーが切断しました。");
+        break;
+    }
+    Console.WriteLine($"サーバーから受信: {response}");
 
-                    if (messageToServer == "終了")
-                    {
-                        break;
-                    }
-                }
-            }
-        }
+    if (message == "終了")
+    {
+        break;
+    }
+}
 
-        Console.WriteLine("クライアントが終了しました。");
+Console.WriteLine("クライアントが終了しました。");
