@@ -1,0 +1,24 @@
+# マイクロサービスのサンプル（C# / Node.js）
+
+マイクロサービスの作り方を、C#とNode.jsで章ごとに試した学習用のサンプルです。
+
+## 構成
+
+- `c#/`: ショッピングカートを題材にしたC#のサンプル
+  - `Chapter01`: 最初のマイクロサービス
+  - `Chapter02`: `ShoppingCart`
+  - `Chapter03`: コンテナー化とKubernetes（AKS）への配置
+  - `Chapter05`: `LoyaltyProgram`、`SpecialOffers`、`ApiGatewayMock`
+  - `Chapter06`: `ShoppingCart`、`ProductCatalog`
+- `nodejs/`: Node.jsのサンプル
+  - [`chapter-5`](./nodejs/chapter-5)
+  - [`chapter-6`](./nodejs/chapter-6)
+
+## 環境
+
+- C#: .NET 5
+- Node.js: 各章のREADMEを参照
+
+## ライセンス
+
+`nodejs/chapter-5` には、元のサンプルの `LICENSE` が含まれています。
