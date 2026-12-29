@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -20,9 +21,14 @@ namespace RetailService.Controllers
             _tenantEvent = tenantEvent;
 			_logger = logger;
         }
+        //法人の追加と削除を処理するサービス（ITenantEvent）は、まだ登録していない。何もせずに成功を返さないようにする。
+        private ObjectResult NotImplementedResult() =>
+            StatusCode(StatusCodes.Status501NotImplemented, "法人の追加と削除を処理するサービスが登録されていません。");
+
         [HttpPost("add")]
         public IActionResult AddTenant(string tenantCd)
         {
+            if (!_tenantEvent.Any()) return NotImplementedResult();
             foreach (var tenantEvent in _tenantEvent)
 			{
 				tenantEvent.AddTenant(tenantCd);
@@ -32,6 +38,7 @@ namespace RetailService.Controllers
         [HttpPost("remove")]
         public IActionResult RemoveTenant(string tenantCd)
         {
+            if (!_tenantEvent.Any()) return NotImplementedResult();
             //_tenantEvent.All(e => { e.DeletedTenant(tenantCd); return true; });
             //↓製品コードは、どのサービスの法人削除でエラーが発声したのかわかるようにする。
             foreach(var tenantEvent in _tenantEvent)

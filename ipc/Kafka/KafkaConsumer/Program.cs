@@ -9,7 +9,9 @@ var config = new ConsumerConfig
     // このグループで初めて読むときは、先頭のメッセージから読む。
     AutoOffsetReset = AutoOffsetReset.Earliest,
     // コンシューマーを先に起動して、トピックがまだ無いときに作成させる。
-    AllowAutoCreateTopics = true
+    AllowAutoCreateTopics = true,
+    // 読み終えた位置は、処理が終わってからStoreOffsetで記録する。既定では、処理する前に記録される。
+    EnableAutoOffsetStore = false
 };
 
 using var cts = new CancellationTokenSource();
@@ -31,6 +33,7 @@ try
         {
             var result = consumer.Consume(cts.Token);
             Console.WriteLine($"受信: '{result.Message.Value}' at: '{result.TopicPartitionOffset}'");
+            consumer.StoreOffset(result);
         }
         catch (ConsumeException e) when (!e.Error.IsFatal)
         {

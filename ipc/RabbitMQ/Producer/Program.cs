@@ -16,6 +16,8 @@ await using var channel = await connection.CreateChannelAsync();
 await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
 
 const string message = "Hello RabbitMQ!";
-await channel.BasicPublishAsync(exchange: "", routingKey: "hello", body: Encoding.UTF8.GetBytes(message));
+// Persistentを付けると、受信する前にRabbitMQが再起動してもメッセージが残る。
+await channel.BasicPublishAsync(exchange: "", routingKey: "hello", mandatory: false,
+    basicProperties: new BasicProperties { Persistent = true }, body: Encoding.UTF8.GetBytes(message));
 
 Console.WriteLine($" [x] Sent {message}");

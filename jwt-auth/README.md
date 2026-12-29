@@ -25,7 +25,7 @@ dotnet run --project WebAppdotNet6JWT
 1. `/swagger` を開き、`GetToken` にユーザー名 `Admin`、パスワード `Admin` を指定してトークンを受け取ります。
 2. 「Authorize」にトークンを入力すると、`GetList` を呼び出せます。
 
-開発環境では、署名キーを起動のたびに自動で作ります。それ以外の環境では、32バイト以上のキーを環境変数 `JsonWebTokenKeys__IssuerSigningKey` で指定してください。設定ファイルには書かないでください。
+開発環境では、署名キーを起動のたびに自動で作ります。それ以外の環境では、32バイト以上のキーを環境変数 `JsonWebTokenKeys__IssuerSigningKey` で指定してください。設定ファイルには書かないでください。サンプルのユーザーは開発環境だけで登録するため、それ以外の環境でログインするには `UserStore` を書き換えてください。
 
 ## 参考
 

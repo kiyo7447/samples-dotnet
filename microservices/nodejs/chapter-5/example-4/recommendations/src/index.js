@@ -33,7 +33,7 @@ function connectDb() {
 //
 function connectRabbit() {
 
-    console.log(`Connecting to RabbitMQ server at ${RABBIT}.`);
+    console.log(`Connecting to RabbitMQ server at ${new URL(RABBIT).host}.`); // 接続文字列にはパスワードが含まれるため、ホストだけを出力する。
 
     return amqp.connect(RABBIT) // Connect to the RabbitMQ server.
         .then(messagingConnection => {

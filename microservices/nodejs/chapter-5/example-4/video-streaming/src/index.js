@@ -14,7 +14,7 @@ const RABBIT = process.env.RABBIT;
 //
 function connectRabbit() {
 
-    console.log(`Connecting to RabbitMQ server at ${RABBIT}.`);
+    console.log(`Connecting to RabbitMQ server at ${new URL(RABBIT).host}.`); // 接続文字列にはパスワードが含まれるため、ホストだけを出力する。
 
     return amqp.connect(RABBIT) // Connect to the RabbitMQ server.
         .then(connection => {
@@ -38,7 +38,7 @@ function sendViewedMessage(messageChannel, videoPath) {
         
     const msg = { videoPath: videoPath };
     const jsonMsg = JSON.stringify(msg);
-    messageChannel.publish("viewed", "", Buffer.from(jsonMsg)); // Publish message to the "viewed" exchange.
+    messageChannel.publish("viewed", "", Buffer.from(jsonMsg), { persistent: true }); // Publish message to the "viewed" exchange.
 }
 
 //

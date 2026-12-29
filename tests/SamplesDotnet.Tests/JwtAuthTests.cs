@@ -50,6 +50,20 @@ public class JwtAuthTests
     }
 
     [TestMethod]
+    public async Task 開発環境以外では公開済みのパスワードでログインできない()
+    {
+        using var production = new WebApplicationFactory<UserStore>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Production");
+            b.UseSetting("JsonWebTokenKeys:IssuerSigningKey", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+        });
+        using var client = production.CreateClient();
+        using var response = await Login(client, "Admin", "Admin");
+
+        Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [TestMethod]
     public async Task トークンがないか改変されていると拒否する()
     {
         using var client = factory.CreateClient();

@@ -4,6 +4,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
+# 自分自身を呼び出すときの接続先。コンテナーの中では、HTTPの8080番で待ち受ける。
+ENV SelfAddress=http://localhost:8080
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src

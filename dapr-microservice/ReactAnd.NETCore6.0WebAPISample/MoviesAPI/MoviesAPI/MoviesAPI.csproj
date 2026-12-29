@@ -7,12 +7,10 @@
     <UserSecretsId>samples-dotnet-movies-api</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 
-    <!-- In CI/CD scenarios, you might need to change the context. By default, Visual Studio uses the
-         folder above the Dockerfile. The path is relative to the Dockerfile, so here the context is
-         set to the same folder as the Dockerfile. -->
-    <DockerfileContext>.</DockerfileContext>
+    <!-- DockerfileのCOPYは、1つ上のフォルダーを基準にしている。 -->
+    <DockerfileContext>..</DockerfileContext>
     <!-- Set `docker run` arguments to mount a volume -->
-    <DockerfileRunArguments>-v $(MSBuildProjectDirectory)/host-folder:/container-folder:ro --link sqlserver:sqlserverdb -p 80:8080</DockerfileRunArguments>
+    <DockerfileRunArguments>-v $(MSBuildProjectDirectory)/host-folder:/container-folder:ro --link sqlserver:sqlserverdb -p 127.0.0.1:80:8080</DockerfileRunArguments>
     <!-- Set `docker build` arguments to add a custom tag -->
     <DockerfileBuildArguments>-t contoso/front-end:v2.0</DockerfileBuildArguments>
 

@@ -33,7 +33,7 @@ function connectDb() {
 //
 function connectRabbit() {
 
-    console.log(`Connecting to RabbitMQ server at ${RABBIT}.`);
+    console.log(`Connecting to RabbitMQ server at ${new URL(RABBIT).host}.`); // 接続文字列にはパスワードが含まれるため、ホストだけを出力する。
 
     return amqp.connect(RABBIT) // Connect to the RabbitMQ server.
         .then(messagingConnection => {
@@ -55,17 +55,26 @@ function setupHandlers(app, db, messageChannel) {
     function consumeViewedMessage(msg) { // Handler for coming messages.
         console.log(`Received a 'viewed' message msg=${msg.content.toString()}` );
 
-        const parsedMsg = JSON.parse(msg.content.toString()); // Parse the JSON message.
-        
-        return videosCollection.insertOne({ videoPath: parsedMsg.videoPath }) // Record the "view" in the database.
+        let videoPath;
+        try {
+            videoPath = JSON.parse(msg.content.toString()).videoPath; // Parse the JSON message.
+        }
+        catch (err) {
+            console.error("メッセージの形式が正しくないため、破棄します。", err);
+            messageChannel.nack(msg, false, false);
+            return;
+        }
+
+        return videosCollection.insertOne({ videoPath: videoPath }) // Record the "view" in the database.
             .then(() => {
-                console.log(`Acknowledging message was handled. msg=${JSON.stringify(parsedMsg)}`);
+                console.log(`Acknowledging message was handled. videoPath=${videoPath}`);
                 
                 messageChannel.ack(msg); // If there is no error, acknowledge the message.
             })
             .catch(err => {
                 console.error("メッセージの処理に失敗しました。", err);
-                messageChannel.nack(msg, false, false); // 同じエラーを繰り返さないように、キューに戻さない。
+                // データベースが一時的に使えないときに備えて、少し待ってからキューに戻す。捨てると視聴履歴が失われる。
+                setTimeout(() => messageChannel.nack(msg, false, true), 5000);
             });
     };
 

@@ -3,16 +3,20 @@ namespace ShoppingCart.ShoppingCart
   using System;
   using System.Collections.Generic;
   using System.Linq;
-  using System.Threading.Tasks;
-  using EventFeed;
 
   public class ShoppingCart
   {
     private readonly HashSet<ShoppingCartItem> items = new HashSet<ShoppingCartItem>();
+    private readonly List<ShoppingCartItem> addedItems = new();
+    private readonly HashSet<int> removedProductIds = new();
 
     public int? Id { get; }
     public int UserId { get; }
     public IEnumerable<ShoppingCartItem> Items => this.items;
+
+    // 読み込んだ後の変更。保存するときは、この差分だけをデータベースに反映する。
+    public IReadOnlyCollection<ShoppingCartItem> AddedItems => this.addedItems;
+    public IReadOnlyCollection<int> RemovedProductIds => this.removedProductIds;
 
     public ShoppingCart(int userId) => this.UserId = userId;
 
@@ -23,15 +27,18 @@ namespace ShoppingCart.ShoppingCart
       this.items = new HashSet<ShoppingCartItem>(items);
     }
 
-    public async Task AddItems(IEnumerable<ShoppingCartItem> shoppingCartItems, IEventStore eventStore)
+    public void AddItems(IEnumerable<ShoppingCartItem> shoppingCartItems)
     {
       foreach (var item in shoppingCartItems)
         if (this.items.Add(item))
-          await eventStore.Raise("ShoppingCartItemAdded", new {this.UserId, item });
+          this.addedItems.Add(item);
     }
 
-    public void RemoveItems(int[] productCatalogueIds, IEventStore eventStore) =>
+    public void RemoveItems(int[] productCatalogueIds)
+    {
       this.items.RemoveWhere(i => productCatalogueIds.Contains(i.ProductCatalogueId));
+      this.removedProductIds.UnionWith(productCatalogueIds);
+    }
   }
 
   public record ShoppingCartItem(

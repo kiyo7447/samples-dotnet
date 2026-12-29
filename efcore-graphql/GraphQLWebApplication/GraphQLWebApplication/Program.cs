@@ -7,8 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection を設定してください。");
-builder.Services.AddDbContext<GraphQLTestContext>(options => options.UseMySQL(connectionString));
-builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+// GraphQLは、1つのクエリの中の項目を同時に取得する。DbContextは同時に使えないため、取得のたびに作る。
+builder.Services.AddDbContextFactory<GraphQLTestContext>(options => options.UseMySQL(connectionString));
+builder.Services.AddSingleton<IEmployeeRepository, EmployeeRepository>();
 
 builder.Services.AddGraphQL(graphql => graphql
     .AddSchema<EmployeeSchema>()

@@ -16,9 +16,11 @@ using var mmf = MemoryMappedFile.CreateNew(mapName, capacity);
 using (var accessor = mmf.CreateViewAccessor())
 {
     // 先頭の4バイトに長さ、その後ろに本文を書く。
+    // 読み取り側が書きかけの本文を読まないように、長さは最後に書く（それまでは0のまま）。
     var data = Encoding.UTF8.GetBytes("Hello, world! 共有メモリーからこんにちは。");
-    accessor.Write(0, data.Length);
     accessor.WriteArray(sizeof(int), data, 0, data.Length);
+    Thread.MemoryBarrier();
+    accessor.Write(0, data.Length);
 }
 
 // メモリマップトファイルを破棄すると読めなくなるため、読み取りが終わるまで待つ。

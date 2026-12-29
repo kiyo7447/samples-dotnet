@@ -13,6 +13,8 @@ await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false,
 Console.WriteLine("送信するメッセージを入力してください（空行で終了）。");
 while (Console.ReadLine() is { Length: > 0 } message)
 {
-    await channel.BasicPublishAsync(exchange: "", routingKey: "hello", body: Encoding.UTF8.GetBytes(message));
+    // Persistentを付けると、受信する前にRabbitMQが再起動してもメッセージが残る。
+    await channel.BasicPublishAsync(exchange: "", routingKey: "hello", mandatory: false,
+        basicProperties: new BasicProperties { Persistent = true }, body: Encoding.UTF8.GetBytes(message));
     Console.WriteLine($" [x] Sent {message}");
 }

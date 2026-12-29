@@ -26,7 +26,7 @@ dotnet ef database update
 dotnet run
 ```
 
-GraphQLは `/ui/graphiql` で試せます。
+GraphQLは https://localhost:5001/ui/graphiql で試せます。Entity Framework Coreの方は https://localhost:5003 で起動します。
 
 ```graphql
 { employees { id name } employee(id: 1) { name } }

@@ -31,7 +31,9 @@ static class Send
         Console.WriteLine("送信するメッセージを入力してください（空行で終了）。");
         while (Console.ReadLine() is { Length: > 0 } message)
         {
-            await channel.BasicPublishAsync(exchange: "", routingKey: "hello", body: Encoding.UTF8.GetBytes(message));
+            // Persistentを付けると、受信する前にRabbitMQが再起動してもメッセージが残る。
+            await channel.BasicPublishAsync(exchange: "", routingKey: "hello", mandatory: false,
+                basicProperties: new BasicProperties { Persistent = true }, body: Encoding.UTF8.GetBytes(message));
             Console.WriteLine($" [x] Sent {message}");
         }
     }
@@ -50,14 +52,15 @@ static class Receive
         await channel.QueueDeclareAsync(queue: "hello", durable: true, exclusive: false, autoDelete: false, arguments: null);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
-        consumer.ReceivedAsync += (_, ea) =>
+        consumer.ReceivedAsync += async (_, ea) =>
         {
             var message = Encoding.UTF8.GetString(ea.Body.Span);
             Console.WriteLine($" [x] Received {message}");
-            return Task.CompletedTask;
+            // 処理が終わってから確認を返す。その前に終了すると、メッセージはもう一度届く。
+            await channel.BasicAckAsync(ea.DeliveryTag, multiple: false);
         };
 
-        await channel.BasicConsumeAsync(queue: "hello", autoAck: true, consumer: consumer);
+        await channel.BasicConsumeAsync(queue: "hello", autoAck: false, consumer: consumer);
 
         Console.WriteLine(" Press [enter] to exit.");
         Console.ReadLine();

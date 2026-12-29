@@ -27,10 +27,12 @@ https://codeburst.io/create-a-windows-service-app-in-net-core-3-0-5ecb29fb5ad0
 
 ４）出荷
 
-Releaseビルドして管理者のDOS窓で↓を実行した。
+WindowsServiceフォルダーで発行し、管理者のコマンドプロンプトで↓を実行する。
+
+dotnet publish -c Release -o C:\Services\WindowsService
 
 :: Create a Windows Service
-sc create WindowsService DisplayName="Windows Service Silverlight Isolated Storage Watching Service" binPath="D:\dev\sample_gomi\20200212_ワーカーサービス\WorkerService\WindowsService\bin\Release\netcoreapp3.1\WindowsService.exe"
+sc create WindowsService DisplayName="Windows Service Silverlight Isolated Storage Watching Service" binPath="C:\Services\WindowsService\WindowsService.exe"
 
 :: Start a Windows Service
 sc start WindowsService

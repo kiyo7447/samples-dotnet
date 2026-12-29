@@ -27,6 +27,8 @@
     async Task GetPosition()
     {
         error = null;
+        // 失敗したときに、前回の位置を残さない。
+        position = null;
         try
         {
             position = await JsInterop.GetCurrentPosition();

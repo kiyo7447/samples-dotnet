@@ -26,9 +26,9 @@ namespace ConsoleApp
 
 			var host = Host.CreateDefaultBuilder(args)
 //			var host = new HostBuilder()
-				.ConfigureHostConfiguration(config =>
+				// ConfigureHostConfigurationで追加すると、後から読み込まれるappsettings.jsonで上書きされる。
+				.ConfigureAppConfiguration(config =>
 				{
-					config.AddJsonFile("appsettings.json", optional: true);
 					config.AddJsonFile($"appsettings.{conputerName}.json", optional: true);
 					config.AddEnvironmentVariables(prefix: "KIYO_");
 					config.AddCommandLine(args);

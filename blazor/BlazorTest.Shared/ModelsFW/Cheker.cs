@@ -59,8 +59,13 @@ namespace BlazorTest.Shared
                                     pi.SetValue(model, d);
                                 break;
                             case TypeCode.Int32:
-                                if (ret.TrimEnd().Length != 0 && int.TryParse(ret, out int i))
-                                    pi.SetValue(model, i);
+                                if (ret.TrimEnd().Length != 0)
+                                {
+                                    // 「100.0」のような入力もあるため、int.TryParseではなく、入力チェックと同じdecimalで解釈する。
+                                    if (!decimal.TryParse(ret, out decimal i) || i != decimal.Truncate(i) || i < int.MinValue || i > int.MaxValue)
+                                        throw new ApplicationException($"{Facade.NilStr("{0}は、", proInfo.Name)}整数で入力してください。入力内容={ret}");
+                                    pi.SetValue(model, (int)i);
+                                }
                                 break;
                             default:
                                 throw new NotImplementedException($"この機能は実装中です。TypeCode={Type.GetTypeCode(pi.PropertyType)}");
