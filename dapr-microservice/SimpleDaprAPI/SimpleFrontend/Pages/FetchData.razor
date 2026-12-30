@@ -7,7 +7,12 @@
 
 <p>This component demonstrates fetching data from a service.</p>
 
-@if (forecasts == null)
+@if (error != null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+    <button class="btn btn-primary" @onclick="Load">再試行</button>
+}
+else if (forecasts == null)
 {
     <p><em>Loading...</em></p>
 }
@@ -38,12 +43,25 @@ else
 
 @code {
     private WeatherForecast[]? forecasts;
+    private string? error;
 
     [Inject(Key = "simplebackend")]
     private HttpClient Backend { get; set; } = default!;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => Load();
+
+    // Blazor Serverでは、処理されない例外が起きると接続が切れ、ほかの画面も操作できなくなる。
+    private async Task Load()
     {
-        forecasts = await Backend.GetFromJsonAsync<WeatherForecast[]>("weatherforecast");
+        error = null;
+        forecasts = null;
+        try
+        {
+            forecasts = await Backend.GetFromJsonAsync<WeatherForecast[]>("weatherforecast") ?? [];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            error = "天気予報を取得できませんでした。simplebackendとDaprが起動しているか確認してください。";
+        }
     }
 }

@@ -27,7 +27,7 @@ if (app.Environment.IsDevelopment())
 {
     // サンプル用のテーブルとデータを作る。すでにあるときは何もしない。
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<GraphQLTestContext>().Database.EnsureCreatedAsync();
+    await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<GraphQLTestContext>());
 
     app.UseSwagger();
     app.UseSwaggerUI();

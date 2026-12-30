@@ -30,12 +30,10 @@ for (var i = 0; i < repeat; i++)
 	var header = $"World 端末ID:{clientId:D3}, クライアント送信時間:{DateTime.Now:HH:mm:ss.FFF}";
 	try
 	{
-		for (var c = 0; c < MessageCount; c++)
-		{
-			await client.SayHelloAsync(
-				new HelloRequest { Name = header + padding },
-				deadline: DateTime.UtcNow.AddSeconds(10));
-		}
+		// サーバーは、ファイルに書き込んでから応答する。同時に送ると、サーバーがまとめて書き込める。
+		await Task.WhenAll(Enumerable.Range(0, MessageCount).Select(_ => client.SayHelloAsync(
+			new HelloRequest { Name = header + padding },
+			deadline: DateTime.UtcNow.AddSeconds(10)).ResponseAsync));
 		Console.WriteLine($"メッセージヘッダー={header}, {MessageCount}件の送信時間={Stopwatch.GetElapsedTime(start).TotalMilliseconds:N0}ms");
 	}
 	catch (RpcException ex)

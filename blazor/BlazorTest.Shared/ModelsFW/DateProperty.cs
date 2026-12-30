@@ -35,8 +35,6 @@ namespace BlazorTest.Shared
 
         public override string Validate()
         {
-            Console.WriteLine($"DateProperty Name={Name}, InputValue={(InputValue == null?"null":InputValue)}, Date={(Date == null?"null":Date.Value.ToShortDateString())}");
-
             if (IsRequired == true)
             {
                 if (InputValue.TrimEnd().Length == 0)

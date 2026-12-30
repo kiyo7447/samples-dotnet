@@ -1,4 +1,4 @@
-POST http://40.127.231.56:5001/users
+POST http://localhost:5001/users
 Accept: application/json
 Content-Type: application/json
 
@@ -32,7 +32,7 @@ Content-Type: application/json
 
 ##############
 
-GET http://40.127.231.56:5001/users/0
+GET http://localhost:5001/users/0
 Accept: application/json
 
 ##############

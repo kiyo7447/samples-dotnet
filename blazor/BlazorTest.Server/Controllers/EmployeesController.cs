@@ -12,6 +12,10 @@ namespace BlazorTest.Server.Controllers
     [Route("api/[controller]")]
     public class EmployeesController : Controller
     {
+        private readonly EmployeeStore store;
+
+        public EmployeesController(EmployeeStore store) => this.store = store;
+
         private static string[] Summaries = new[]
         {
             "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
@@ -30,27 +34,19 @@ namespace BlazorTest.Server.Controllers
             });
         }
 
-        //一覧と1件の取得で、同じデータを返す。
-        private static Employee[] CreateSamples() => new[]
-        {
-            new Employee { Id = 1, Code = "000001" },
-            new Employee { Id = 2, Code = "000002" },
-            new Employee { Id = 3, Code = "000003" },
-        };
-
         //get api/Employee/Get
         [HttpGet("[action]")]
         public async Task<IEnumerable<Employee>> Get()
         {
 			await Task.Delay(1000);
-            return CreateSamples();
+            return store.GetAll();
         }
        
         //get api/Employee/Get/000001
         [HttpGet("[action]/{code}")]
         public ActionResult<Employee> Get(string code)
         {
-            var employee = CreateSamples().FirstOrDefault(e => e.Code == code);
+            var employee = store.Get(code);
             return employee is null ? NotFound() : employee;
         }
 
@@ -65,17 +61,7 @@ namespace BlazorTest.Server.Controllers
             //エラーはサーバーで調べ直す。送られた値がnullでも動くように、空の辞書を用意する。
             employees.ForEach(e => e.ErrorMessage ??= new Dictionary<string, string>());
 
-            //パラメータの表示
-            employees.All(e => {
-                Debug.WriteLine($"Id:{e.Id}, Code:{e.Code}, Name:{e.Name}, Birthday:{e.Birthday}, Age:{e.Age}");
-                Debug.WriteLine($"e.IsValid():{e.IsValid()}");
-                e.ErrorMessage.All(d =>
-                {
-                    Debug.WriteLine($"key:{d.Key}, ErrorMessage:{d.Value}");
-                    return true;
-                });
-                return true;
-            });
+            //氏名や生年月日などの個人情報は、ログに出力しない。
 #if true
             //DB以外の入力チェック（サーバ版）
             Debug.WriteLine("サーバの入力チェックを実施します。");
@@ -109,17 +95,11 @@ namespace BlazorTest.Server.Controllers
 
             await Task.Delay(400);
 
-			var dbEmployee = new DbEmployee();
-			var fromEmp = employees.FirstOrDefault<Employee>();
-			if (fromEmp.IsValid())
+			//1件でもエラーがあれば、何も保存しない。
+			if (employees.All(e => e.IsValid()))
 			{
-				Facade.ObjectCopy(fromEmp, dbEmployee);
+				store.Save(employees);
 			}
-
-			Debug.WriteLine($"dbEmployee.Name={dbEmployee.Name}");
-			Debug.WriteLine($"dbEmployee.Age={dbEmployee.Age}");
-
-
 
 			return employees;
 #else

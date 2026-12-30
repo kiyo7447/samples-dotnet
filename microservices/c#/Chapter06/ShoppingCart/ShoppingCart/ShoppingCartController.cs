@@ -2,7 +2,6 @@ namespace ShoppingCart.ShoppingCart
 {
   using System.Linq;
   using System.Threading.Tasks;
-  using EventFeed;
   using Microsoft.AspNetCore.Mvc;
 
   [Route("/shoppingcart")]
@@ -10,16 +9,13 @@ namespace ShoppingCart.ShoppingCart
   {
     private readonly IShoppingCartStore shoppingCartStore;
     private readonly IProductCatalogClient productCatalog;
-    private readonly IEventStore eventStore;
 
     public ShoppingCartController(
       IShoppingCartStore shoppingCartStore,
-      IProductCatalogClient productCatalog,
-      IEventStore eventStore)
+      IProductCatalogClient productCatalog)
     {
       this.shoppingCartStore = shoppingCartStore;
       this.productCatalog = productCatalog;
-      this.eventStore = eventStore;
     }
 
     [HttpGet("{userId:int}")]
@@ -35,11 +31,8 @@ namespace ShoppingCart.ShoppingCart
       var shoppingCartItems = await this.productCatalog.GetShoppingCartItems(productIds);
       shoppingCart.AddItems(shoppingCartItems);
 
-      // 保存に成功した商品だけを、イベントとして記録する。
-      // 保存とイベントの記録は別の処理なので、間で停止するとイベントは残らない。
-      // 確実に記録するには、イベントも同じトランザクションで保存する（Transactional Outbox）。
-      foreach (var item in await this.shoppingCartStore.Save(shoppingCart))
-        await this.eventStore.Raise("ShoppingCartItemAdded", new {shoppingCart.UserId, item});
+      // 追加した商品のイベントも、同じトランザクションで記録する。
+      await this.shoppingCartStore.Save(shoppingCart);
 
       // 採番されたIDと、同時に追加された商品を含めて返す。
       return await this.shoppingCartStore.Get(userId);

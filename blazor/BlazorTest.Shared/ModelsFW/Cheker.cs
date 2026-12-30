@@ -55,14 +55,14 @@ namespace BlazorTest.Shared
                                     pi.SetValue(model, dt);
                                 break;
                             case TypeCode.Decimal:
-                                if (ret.TrimEnd().Length != 0 && decimal.TryParse(ret, out decimal d))
+                                if (ret.TrimEnd().Length != 0 && DecimalProperty.TryParse(ret, out decimal d))
                                     pi.SetValue(model, d);
                                 break;
                             case TypeCode.Int32:
                                 if (ret.TrimEnd().Length != 0)
                                 {
                                     // 「100.0」のような入力もあるため、int.TryParseではなく、入力チェックと同じdecimalで解釈する。
-                                    if (!decimal.TryParse(ret, out decimal i) || i != decimal.Truncate(i) || i < int.MinValue || i > int.MaxValue)
+                                    if (!DecimalProperty.TryParse(ret, out decimal i) || i != decimal.Truncate(i) || i < int.MinValue || i > int.MaxValue)
                                         throw new ApplicationException($"{Facade.NilStr("{0}は、", proInfo.Name)}整数で入力してください。入力内容={ret}");
                                     pi.SetValue(model, (int)i);
                                 }

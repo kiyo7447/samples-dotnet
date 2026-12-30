@@ -1,4 +1,6 @@
-﻿namespace MoviesAPI.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace MoviesAPI.Models
 {
 	public class Movie
 	{
@@ -12,5 +14,8 @@
 
 		public string? OTT { get; set; }
 
+		/// <summary>SQL Serverが更新のたびに変える値。更新するときは、取得した値をそのまま送り返す。</summary>
+		[Timestamp]
+		public byte[]? RowVersion { get; set; }
 	}
 }

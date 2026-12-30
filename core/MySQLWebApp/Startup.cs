@@ -26,8 +26,11 @@ namespace MySQLWebApp
 		public void ConfigureServices(IServiceCollection services)
 		{
 			services.AddRazorPages();
-			string mySqlConnectionStr = Configuration.GetConnectionString("schoolContext");
-			services.AddDbContextPool<SchoolDbContext>(options => options.UseMySQL(mySqlConnectionStr));
+			// パスワードを含むため、接続文字列は設定ファイルに書かない。環境変数かuser-secretsで指定する。
+			// 現在の画面はデータベースを使わないため、使うときに初めて確認する。
+			services.AddDbContextPool<SchoolDbContext>(options => options.UseMySQL(
+				Configuration.GetConnectionString("schoolContext")
+					?? throw new InvalidOperationException("ConnectionStrings:schoolContext を設定してください。")));
 
 			services.AddControllers();
 		}

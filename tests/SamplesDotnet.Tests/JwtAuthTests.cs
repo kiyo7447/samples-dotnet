@@ -64,6 +64,38 @@ public class JwtAuthTests
     }
 
     [TestMethod]
+    public async Task 署名キーを固定すると再起動した後もトークンを使える()
+    {
+        var key = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+        using var before = Create("Development", key);
+        using var client = before.CreateClient();
+        using var login = await Login(client, "Admin", "Admin");
+        var tokens = await login.Content.ReadFromJsonAsync<UserTokens>();
+
+        using var after = Create("Development", key);
+        Assert.AreEqual(HttpStatusCode.OK, await GetListStatus(after, tokens!.Token));
+
+        // 開発環境以外では、このユーザーを登録しない。署名が正しくても拒否する。
+        using var withoutUser = Create("Production", key);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, await GetListStatus(withoutUser, tokens.Token));
+    }
+
+    private static WebApplicationFactory<UserStore> Create(string environment, string key) =>
+        new WebApplicationFactory<UserStore>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment(environment);
+            b.UseSetting("JsonWebTokenKeys:IssuerSigningKey", key);
+        });
+
+    private static async Task<HttpStatusCode> GetListStatus(WebApplicationFactory<UserStore> server, string token)
+    {
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await client.GetAsync("/api/Account/GetList");
+        return response.StatusCode;
+    }
+
+    [TestMethod]
     public async Task トークンがないか改変されていると拒否する()
     {
         using var client = factory.CreateClient();

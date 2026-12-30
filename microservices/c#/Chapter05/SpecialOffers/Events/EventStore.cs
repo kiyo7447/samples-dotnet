@@ -1,10 +1,8 @@
 ﻿namespace SpecialOffers.Events
 {
   using System;
-  using System.Collections.Concurrent;
   using System.Collections.Generic;
   using System.Linq;
-  using System.Threading;
 
   public interface IEventStore
   {
@@ -15,18 +13,23 @@
   public class EventStore : IEventStore
   {
     private static long currentSequenceNumber = 0; 
-    private static readonly ConcurrentQueue<EventFeedEvent> Database = new();
+    private static readonly List<EventFeedEvent> Database = new();
+    // 採番と登録を同じロックの中で行う。別々に行うと、後の番号が先に見え、読み手が前の番号を読み飛ばす。
+    private static readonly object Gate = new();
 
     public void RaiseEvent(string name, object content)
     {
-      var seqNumber = Interlocked.Increment(ref currentSequenceNumber);
-      Database.Enqueue(new EventFeedEvent(seqNumber, DateTimeOffset.UtcNow, name, content));
+      lock (Gate)
+        Database.Add(new EventFeedEvent(++currentSequenceNumber, DateTimeOffset.UtcNow, name, content));
     }
 
     public IEnumerable<EventFeedEvent> GetEvents(int start, int end)
-      => Database
-        .Where(e => start <= e.SequenceNumber && e.SequenceNumber < end)
-        .OrderBy(e => e.SequenceNumber);
+    {
+      lock (Gate)
+        return Database
+          .Where(e => start <= e.SequenceNumber && e.SequenceNumber < end)
+          .ToList();
+    }
   }
 
   public record EventFeedEvent(long SequenceNumber, DateTimeOffset OccuredAt, string Name, object Content);

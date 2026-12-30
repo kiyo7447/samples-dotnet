@@ -1,10 +1,9 @@
 using System.Diagnostics;
-using System.Text;
 using DiskQueue;
 
 namespace GrpcGreeter.HostedServices;
 
-/// <summary>たまったメッセージを、一定の間隔でまとめてファイルのキューへ書く。</summary>
+/// <summary>たまったメッセージを、まとめてファイルのキューへ書く。</summary>
 public class PersistentQueueHostedService(
 	MessageBuffer buffer,
 	IConfiguration configuration,
@@ -16,19 +15,22 @@ public class PersistentQueueHostedService(
 	private readonly string queuePath = QueuePath.Resolve(configuration["QueuePath"]);
 
 	// 取り出したが、まだ書き込めていないメッセージ。順番を保つため、バッファーには戻さない。
-	private readonly List<string> pending = [];
+	private readonly List<MessageBuffer.Item> pending = [];
 
 	protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 	{
 		logger.LogInformation("永続化を開始します。QueuePath={QueuePath}", queuePath);
 
-		// PeriodicTimerは前回の処理が終わるまで次を始めないため、処理が重ならない。
-		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+		// 書き込んでいる間に届いたメッセージは、次の回にまとめて書き込む。
 		try
 		{
-			while (await timer.WaitForNextTickAsync(stoppingToken))
+			while (true)
 			{
-				Persist();
+				await buffer.WaitAsync(stoppingToken);
+				while (!Persist())
+				{
+					await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+				}
 			}
 		}
 		catch (OperationCanceledException)
@@ -38,11 +40,12 @@ public class PersistentQueueHostedService(
 
 		// 停止する前に、残りのメッセージを書き出す。
 		// Webサーバーはこのサービスより先に停止するため、ここで新しいメッセージは増えない。
+		// 書き込めなかったメッセージの送信元には、成功の応答を返していない。
 		for (var attempt = 1; !Persist(); attempt++)
 		{
 			if (attempt == FinalAttempts)
 			{
-				logger.LogCritical("書き込めなかったメッセージを残して停止します。件数={Count}", pending.Count + buffer.TakeAll().Count);
+				logger.LogCritical("書き込めなかったメッセージを残して停止します。件数={Count}", pending.Count);
 				return;
 			}
 			await Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None);
@@ -72,7 +75,7 @@ public class PersistentQueueHostedService(
 		int byteCount;
 		try
 		{
-			byteCount = Write(pending);
+			byteCount = Write(pending.ConvertAll(item => item.Message));
 		}
 		catch (Exception ex)
 		{
@@ -82,21 +85,21 @@ public class PersistentQueueHostedService(
 
 		logger.LogInformation("データの永続化, 処理メッセージ数={Count:N0}, データ量={Bytes:N0}byte, 処理時間={Elapsed:N0}ms",
 			pending.Count, byteCount, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+		buffer.Complete(pending);
 		pending.Clear();
 		return true;
 	}
 
 	/// <summary>メッセージをまとめてキューへ書き、書いたバイト数を返す。途中で失敗したときは、1件も書かない。</summary>
-	protected virtual int Write(IReadOnlyList<string> messages)
+	protected virtual int Write(IReadOnlyList<byte[]> messages)
 	{
 		var byteCount = 0;
 		using var queue = PersistentQueue.WaitFor(queuePath, TimeSpan.FromSeconds(5));
 		using var session = queue.OpenSession();
 		foreach (var message in messages)
 		{
-			var data = Encoding.UTF8.GetBytes(message);
-			byteCount += data.Length;
-			session.Enqueue(data);
+			byteCount += message.Length;
+			session.Enqueue(message);
 		}
 		session.Flush();
 		return byteCount;

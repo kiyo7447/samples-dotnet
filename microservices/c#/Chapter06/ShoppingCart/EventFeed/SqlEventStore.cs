@@ -9,6 +9,7 @@
   using Dapper;
   using Microsoft.Extensions.Configuration;
 
+  /// <summary>イベントを読み取る。記録は、カートの保存と同じトランザクションで行う（ShoppingCartStore）。</summary>
   public class SqlEventStore : IEventStore
   {
     private readonly string connectionString;
@@ -17,23 +18,6 @@
       this.connectionString = configuration.GetConnectionString("ShoppingCart") is { Length: > 0 } value
         ? value
         : throw new InvalidOperationException("ConnectionStrings:ShoppingCart を設定してください。");
-
-    private const string WriteEventSql =
-      @"insert into EventStore(Name, OccurredAt, Content) values (@Name, @OccurredAt, @Content)";
-
-    public async Task Raise(string eventName, object content)
-    {
-      var jsonContent = JsonSerializer.Serialize(content);
-      await using var conn = new SqlConnection(this.connectionString);
-      await conn.ExecuteAsync(
-        WriteEventSql,
-        new
-        {
-          Name = eventName,
-          OccurredAt = DateTimeOffset.Now,
-          Content = jsonContent
-        });
-    }
 
     private const string ReadEventsSql =
       @"select ID, OccurredAt, Name, Content from EventStore where ID >= @Start and ID <= @End order by ID";

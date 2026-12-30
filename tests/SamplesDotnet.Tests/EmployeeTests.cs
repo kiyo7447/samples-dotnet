@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlazorTest.Shared;
 
 namespace SamplesDotnet.Tests;
@@ -48,6 +49,26 @@ public class EmployeeTests
         Assert.IsFalse(employee.Validation());
         Assert.IsFalse(employee.IsValid(property));
         CollectionAssert.AreEqual(new[] { property }, employee.ErrorMessage.Keys.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("en-US")]
+    [DataRow("de-DE")]
+    [DataRow("ja-JP")]
+    public void 年収は言語の設定に関係なく同じ値になる(string culture)
+    {
+        var current = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var employee = Create(e => e.SalaryText = "100.0");
+            Assert.IsTrue(employee.Validation(), string.Join(", ", employee.ErrorMessage.Values));
+            Assert.AreEqual(100, employee.Salary);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = current;
+        }
     }
 
     [TestMethod]

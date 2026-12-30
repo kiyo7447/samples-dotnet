@@ -10,7 +10,6 @@ namespace BlazorTest.Shared
         public override string Validate()
         {
             base.Validate();
-            Console.WriteLine($"DecimalProperty Name={Name}, InputValue={(InputValue == null ? "null" : InputValue)}");
 
             if (InputValue.TrimEnd().Length != 0)
                 //数字のみのチェック（int.TryParseは、「-1」や「+1」も数値と判定する）

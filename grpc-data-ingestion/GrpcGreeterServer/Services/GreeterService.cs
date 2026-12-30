@@ -1,3 +1,4 @@
+using System.Text;
 using Grpc.Core;
 
 namespace GrpcGreeter;
@@ -8,11 +9,11 @@ public class GreeterService(MessageBuffer buffer) : Greeter.GreeterBase
 	{
 		var message = $"Hello {request.Name} sv time:{DateTime.Now:HH:mm:ss.FFF}";
 
-		// ここでファイルに書くと、1回の処理が7～8msから70～90msに延びる。
-		// メモリーにためるだけにして、PersistentQueueHostedServiceがまとめて永続化する。
-		// 注意: 応答を返した後、永続化する前にプロセスが異常終了すると、そのメッセージは失われる。
-		// バッファーがいっぱいのときは、空くまで応答を待たせる。
-		await buffer.AddAsync(message, context.CancellationToken);
+		// 1件ずつファイルに書くと、1回の処理が7～8msから70～90msに延びる。
+		// そのため、同時に届いたメッセージをPersistentQueueHostedServiceがまとめて書き込む。
+		// 書き込みが終わってから応答するので、成功の応答を受け取ったメッセージは、サーバーが停止しても失われない。
+		// 応答がないときやエラーのときは、書き込まれたかどうかが分からない。再送すると、同じメッセージが2件になることがある。
+		await buffer.AddAsync(Encoding.UTF8.GetBytes(message), context.CancellationToken);
 
 		return new HelloReply { Message = message };
 	}
