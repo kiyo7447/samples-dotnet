@@ -26,3 +26,5 @@ http://localhost:40297/ を開きます。起動したまま、別のターミ�
 ```sh
 dotnet run --project BlazorTest.ConsoleApps
 ```
+
+従業員の更新は、サーバーのメモリーに保存します（`EmployeeStore`）。サーバーを再起動すると、最初の3件に戻ります。

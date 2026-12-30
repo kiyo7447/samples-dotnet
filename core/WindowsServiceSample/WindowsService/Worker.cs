@@ -48,6 +48,11 @@ namespace WindowsService
 
 			// 相対パスは、実行ファイルのあるフォルダーを基準にする。
 			_appSettings.WatchFolder = Path.GetFullPath(_appSettings.WatchFolder, AppContext.BaseDirectory);
+			// ログの書き込みを検知してログに書くと、終わらなくなる。
+			if (IsSameOrUnder(_appSettings.WatchFolder, Program.LogDirectory))
+			{
+				throw new InvalidOperationException($"AppSettings:WatchFolderに、ログの出力先は指定できません。{_appSettings.WatchFolder}");
+			}
 			Directory.CreateDirectory(_appSettings.WatchFolder);
 
 			_logger.LogInformation($"Binding Events from Input Folder: {_appSettings.WatchFolder}");
@@ -74,8 +79,20 @@ namespace WindowsService
 			_logger.LogInformation($"Exception={e.GetException().ToString()}");
 		}
 
+		private static bool IsSameOrUnder(string path, string directory)
+		{
+			var relative = Path.GetRelativePath(directory, path);
+			return relative == "." || (relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar) && !Path.IsPathRooted(relative));
+		}
+
 		protected void Input_OnChanged(object source, FileSystemEventArgs e)
 		{
+			// 監視するフォルダーの中にログの出力先があるときは、ログの書き込みを無視する。
+			if (IsSameOrUnder(e.FullPath, Program.LogDirectory))
+			{
+				return;
+			}
+
 			Action<string> file2Log = (file) =>
 			{
 				try

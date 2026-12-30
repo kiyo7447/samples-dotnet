@@ -65,7 +65,20 @@ function setupHandlers(app, db, messageChannel) {
             return;
         }
 
-        return videosCollection.insertOne({ videoPath: videoPath }) // Record the "view" in the database.
+        // ackが届く前に接続が切れると、同じメッセージがもう一度届く。
+        // 視聴のIDを_id（重複できない）に使い、二重に登録しない。
+        const view = { videoPath: videoPath };
+        if (msg.properties.messageId) {
+            view._id = msg.properties.messageId;
+        }
+
+        return videosCollection.insertOne(view) // Record the "view" in the database.
+            .catch(err => {
+                if (err.code !== 11000) { // 11000: 同じ_idが登録済み
+                    throw err;
+                }
+                console.log("このメッセージは登録済みです。");
+            })
             .then(() => {
                 console.log("Acknowledging message was handled.");
                 

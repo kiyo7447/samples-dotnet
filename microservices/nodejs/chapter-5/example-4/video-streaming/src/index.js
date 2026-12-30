@@ -1,6 +1,7 @@
 const express = require("express");
 const fs = require("fs");
 const { pipeline } = require("stream");
+const { randomUUID } = require("crypto");
 const amqp = require('amqplib');
 
 if (!process.env.RABBIT) {
@@ -24,6 +25,14 @@ function connectRabbit() {
                 .then(messageChannel => {
                     return messageChannel.assertExchange("viewed", "fanout") // Assert that we have a "viewed" exchange.
                         .then(() => {
+                            // historyより先に起動しても、送ったメッセージが失われないように、ここでもキューを作る。
+                            // キューのないexchangeに送ったメッセージは、どこにも残らない。
+                            return messageChannel.assertQueue("history.viewed", { durable: true });
+                        })
+                        .then(() => {
+                            return messageChannel.bindQueue("history.viewed", "viewed", "");
+                        })
+                        .then(() => {
                             return messageChannel;
                         });
                 });
@@ -38,7 +47,10 @@ function sendViewedMessage(messageChannel, videoPath) {
         
     const msg = { videoPath: videoPath };
     const jsonMsg = JSON.stringify(msg);
-    messageChannel.publish("viewed", "", Buffer.from(jsonMsg), { persistent: true }); // Publish message to the "viewed" exchange.
+    messageChannel.publish("viewed", "", Buffer.from(jsonMsg), {
+        persistent: true,
+        messageId: randomUUID(), // 視聴ごとのID。同じメッセージが2回届いたときに、受信側が見分ける。
+    }); // Publish message to the "viewed" exchange.
 }
 
 //

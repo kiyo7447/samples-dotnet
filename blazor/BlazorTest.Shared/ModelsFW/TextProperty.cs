@@ -20,8 +20,6 @@ namespace BlazorTest.Shared
             //後ろのスペースをカットする
             InputValue = InputValue.TrimEnd();
 
-            Console.WriteLine($"check Text Validate() MaxLength={MaxLength}, InputValue={InputValue}");
-
             if (MaxLength != 0 && InputValue.Length > MaxLength)
                 throw new ApplicationException($"{Facade.NilStr("{0}は、", Name)}最大入力桁数を超えています。入力内容={InputValue}, 最大入力桁数={MaxLength}");
 

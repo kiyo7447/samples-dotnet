@@ -39,7 +39,9 @@ kubectl port-forward service/special-offers 5002:5002
 
 ## `Chapter06` のイベントの保存先
 
-設定 `EventStore=KurrentDB` を指定すると、イベントの保存先をKurrentDB（旧EventStoreDB）に切り替えます。
+設定 `EventStore=KurrentDB` を指定すると、イベントの読み取り元をKurrentDB（旧EventStoreDB）に切り替えます。
+
+どちらの設定でも、イベントはカートと同じトランザクションでSQL Serverの `EventStore` テーブルに記録します。KurrentDBを使うときは、記録したイベントを `KurrentDbEventPublisher` が番号の順に送るため、少し遅れて反映されます。
 
 ## 確認していないこと
 

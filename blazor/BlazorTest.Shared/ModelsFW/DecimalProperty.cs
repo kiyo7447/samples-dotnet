@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace BlazorTest.Shared
@@ -14,6 +15,15 @@ namespace BlazorTest.Shared
         }
 
         public decimal? Decimal { get; set; } = null;
+
+        /// <summary>
+        /// 数値に変換する。小数点は「.」で、桁区切りは使えない（HTMLのtype="number"の形式）。
+        /// 実行環境の言語の設定に任せると、「100.0」が、画面では100、サーバーでは1000になることがある。
+        /// </summary>
+        public static bool TryParse(string value, out decimal result) =>
+            decimal.TryParse(value,
+                NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out result);
 
         public string Format { get; set; }
 
@@ -33,8 +43,6 @@ namespace BlazorTest.Shared
 
         public override string Validate()
         {
-            Console.WriteLine($"DecimalProperty Name={Name}, InputValue={(InputValue == null ? "null" : InputValue)}, Decimal={(Decimal == null ? "null" : this.ToString())}");
-
             if (IsRequired == true)
             {
                 if (InputValue.TrimEnd().Length == 0)
@@ -42,7 +50,7 @@ namespace BlazorTest.Shared
             }
             if (InputValue.Length > 0)
 
-                if (decimal.TryParse(InputValue, out decimal ret))
+                if (TryParse(InputValue, out decimal ret))
                 {
                     if (PositiveDigit > 0 && Math.Abs(ret) >= (decimal)Math.Pow(10, PositiveDigit))
                         throw new ApplicationException($"{Facade.NilStr("{0}は、", Name)}整数部を{PositiveDigit}桁以内で入力してください。入力内容={InputValue}");

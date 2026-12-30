@@ -1,6 +1,7 @@
 const express = require("express");
 const fs = require("fs");
 const { pipeline } = require("stream");
+const { randomUUID } = require("crypto");
 const amqp = require('amqplib');
 
 if (!process.env.RABBIT) {
@@ -36,7 +37,10 @@ function sendViewedMessage(messageChannel, videoPath) {
 
     const msg = { videoPath: videoPath };
     const jsonMsg = JSON.stringify(msg);
-    messageChannel.publish("", "viewed", Buffer.from(jsonMsg), { persistent: true }); // Publish message to the "viewed" queue.
+    messageChannel.publish("", "viewed", Buffer.from(jsonMsg), {
+        persistent: true,
+        messageId: randomUUID(), // 視聴ごとのID。同じメッセージが2回届いたときに、受信側が見分ける。
+    }); // Publish message to the "viewed" queue.
 }
 
 //

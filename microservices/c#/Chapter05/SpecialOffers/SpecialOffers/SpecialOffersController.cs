@@ -2,7 +2,6 @@
 {
   using System;
   using System.Collections.Concurrent;
-  using System.Threading;
   using Events;
   using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +11,9 @@
     private readonly IEventStore eventStore;
     private static readonly ConcurrentDictionary<int, Offer> Offers = new();
     private static int lastOfferId = -1;
+    // 変更とイベントの登録を、まとめて1つずつ進める。
+    // 別々に行うと、削除したオファーが同時の更新で復活したり、変更とイベントの順番が入れ替わったりする。
+    private static readonly object Gate = new();
 
     public SpecialOffersController(IEventStore eventStore) => this.eventStore = eventStore;
 
@@ -35,30 +37,39 @@
     {
       if (offer == null)
         return BadRequest();
-      if (!Offers.TryGetValue(id, out var oldOffer))
-        return NotFound();
-      var offerWithId = offer with {Id = id};
-      Offers[id] = offerWithId;
-      this.eventStore.RaiseEvent("SpecialOfferUpdated", new { OldOffer = oldOffer, NewOffer = offerWithId });
-      return offerWithId;
+      lock (Gate)
+      {
+        if (!Offers.TryGetValue(id, out var oldOffer))
+          return NotFound();
+        var offerWithId = offer with {Id = id};
+        Offers[id] = offerWithId;
+        this.eventStore.RaiseEvent("SpecialOfferUpdated", new { OldOffer = oldOffer, NewOffer = offerWithId });
+        return offerWithId;
+      }
     }
 
     [HttpDelete("{id:int}")]
     public ActionResult DeleteOffer(int id)
     {
-      if (!Offers.TryRemove(id, out var offer))
-        return NotFound();
-      this.eventStore.RaiseEvent("SpecialOfferRemoved", new { Offer = offer });
-      return Ok();
+      lock (Gate)
+      {
+        if (!Offers.TryRemove(id, out var offer))
+          return NotFound();
+        this.eventStore.RaiseEvent("SpecialOfferRemoved", new { Offer = offer });
+        return Ok();
+      }
     }
 
     private Offer NewOffer(Offer offer)
     {
-      // 件数を番号に使うと、削除した後に番号が重なる。
-      var offerId = Interlocked.Increment(ref lastOfferId);
-      var newOffer = offer with {Id = offerId};
-      this.eventStore.RaiseEvent("SpecialOfferCreated", newOffer);
-      return Offers[offerId] = newOffer;
+      lock (Gate)
+      {
+        // 件数を番号に使うと、削除した後に番号が重なる。
+        var newOffer = offer with {Id = ++lastOfferId};
+        Offers[newOffer.Id] = newOffer;
+        this.eventStore.RaiseEvent("SpecialOfferCreated", newOffer);
+        return newOffer;
+      }
     }
   }
 

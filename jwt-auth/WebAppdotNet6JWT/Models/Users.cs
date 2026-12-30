@@ -2,7 +2,7 @@ namespace WebAppdotNet6JWT.Models;
 
 public class Users
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid Id { get; init; }
 
     public required string UserName { get; init; }
 

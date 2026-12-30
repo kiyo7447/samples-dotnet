@@ -1,10 +1,8 @@
 namespace ShoppingCart.EventFeed
 {
   using System;
-  using System.Collections.Concurrent;
   using System.Collections.Generic;
   using System.Linq;
-  using System.Threading;
 
   public interface IEventStore
   {
@@ -15,27 +13,31 @@ namespace ShoppingCart.EventFeed
   public class EventStore : IEventStore
   {
     private static long currentSequenceNumber = 0;
-    // 複数のリクエストから同時に追加できるコレクションを使う。
-    private static readonly ConcurrentQueue<Event> Database = new();
+    private static readonly List<Event> Database = new();
+    // 採番と登録を同じロックの中で行う。別々に行うと、後の番号が先に見え、読み手が前の番号を読み飛ばす。
+    private static readonly object Gate = new();
 
     public IEnumerable<Event> GetEvents(
       long firstEventSequenceNumber,
       long lastEventSequenceNumber) 
-      => Database
-        .Where(e =>
-          e.SequenceNumber >= firstEventSequenceNumber &&
-          e.SequenceNumber <= lastEventSequenceNumber)
-        .OrderBy(e => e.SequenceNumber);
+    {
+      lock (Gate)
+        return Database
+          .Where(e =>
+            e.SequenceNumber >= firstEventSequenceNumber &&
+            e.SequenceNumber <= lastEventSequenceNumber)
+          .ToList();
+    }
 
     public void Raise(string eventName, object content)
     {
-      var seqNumber = Interlocked.Increment(ref currentSequenceNumber);
-      Database.Enqueue(
-        new Event(
-          seqNumber,
-          DateTimeOffset.UtcNow,
-          eventName,
-          content));
+      lock (Gate)
+        Database.Add(
+          new Event(
+            ++currentSequenceNumber,
+            DateTimeOffset.UtcNow,
+            eventName,
+            content));
     }
   }
 }

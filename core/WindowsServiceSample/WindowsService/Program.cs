@@ -13,13 +13,14 @@ namespace WindowsService
 {
 	public class Program
 	{
+		/// <summary>ログの出力先</summary>
+		public static readonly string LogDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+
 		public static void Main(string[] args)
 		{
 			const string loggerTemplate = @"{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u4}]<{ThreadId}> [{SourceContext:l}] {Message:lj}{NewLine}{Exception}";
-			var baseDir = AppDomain.CurrentDomain.BaseDirectory;
 			//C:\Windows\system32が現在のカレントディレクトリとなるので、AppDomain.CurrentDomain.BaseDirectoryへ変更
-			//var logfile = Path.Combine(baseDir, "App_Data", "logs", "log.txt");
-			var logfile = Path.Combine(baseDir, "logs", "log.txt");
+			var logfile = Path.Combine(LogDirectory, "log.txt");
 			Log.Logger = new LoggerConfiguration()
 				.MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
 				.Enrich.WithThreadId()
@@ -43,6 +44,8 @@ namespace WindowsService
 			catch (Exception e)
 			{
 				Log.Fatal(e, "Application terminated unexpectedly");
+				//0のままだと、起動に失敗しても正常終了と区別できない
+				Environment.ExitCode = 1;
 			}
 			finally
 			{

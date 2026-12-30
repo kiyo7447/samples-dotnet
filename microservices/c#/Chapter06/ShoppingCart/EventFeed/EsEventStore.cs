@@ -6,22 +6,19 @@ namespace ShoppingCart.EventFeed
   using System.Text.Json;
   using System.Threading.Tasks;
   using KurrentDB.Client;
-  using Microsoft.Extensions.Configuration;
 
   /// <summary>
   /// イベント専用のデータベースKurrentDB（旧EventStoreDB）を使う実装。
   /// 既定ではSqlEventStoreを使う。設定のEventStoreをKurrentDBにすると、こちらを使う。
+  /// 書き込みは、KurrentDbEventPublisherが行う。
   /// </summary>
-  public class EsEventStore : IEventStore, IAsyncDisposable
+  public class EsEventStore : IEventStore
   {
-    private const string StreamName = "ShoppingCart";
+    public const string StreamName = "ShoppingCart";
 
-    // クライアントは接続を使い回すため、シングルトンで登録する。
     private readonly KurrentDBClient client;
 
-    public EsEventStore(IConfiguration configuration) =>
-      this.client = new KurrentDBClient(KurrentDBClientSettings.Create(
-        configuration.GetConnectionString("KurrentDB") ?? "kurrentdb://localhost:2113?tls=false"));
+    public EsEventStore(KurrentDBClient client) => this.client = client;
 
     public async Task<IEnumerable<Event>> GetEvents(long firstEventSequenceNumber, long lastEventSequenceNumber)
     {
@@ -51,21 +48,7 @@ namespace ShoppingCart.EventFeed
       return events;
     }
 
-    public async Task Raise(string eventName, object content) =>
-      await this.client.AppendToStreamAsync(
-        StreamName,
-        StreamState.Any,
-        new[]
-        {
-          new EventData(
-            Uuid.NewUuid(),
-            "ShoppingCartEvent",
-            JsonSerializer.SerializeToUtf8Bytes(content),
-            JsonSerializer.SerializeToUtf8Bytes(new EventMetadata(DateTimeOffset.UtcNow, eventName)))
-        });
-
-    public ValueTask DisposeAsync() => this.client.DisposeAsync();
-
-    public record EventMetadata(DateTimeOffset OccuredAt, string EventName);
+    /// <param name="OutboxId">SQL ServerのEventStoreテーブルのID。どこまで送ったかを調べるために使う。</param>
+    public record EventMetadata(DateTimeOffset OccuredAt, string EventName, long OutboxId = 0);
   }
 }

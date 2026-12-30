@@ -37,6 +37,11 @@ namespace MoviesAPI.Migrations
                     b.Property<string>("ReleaseYear")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
 

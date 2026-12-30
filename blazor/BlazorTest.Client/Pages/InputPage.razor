@@ -113,11 +113,10 @@ async Task UpdateEmployee()
     Console.WriteLine($"更新結果：{ret.Count()}");
     ret.All(e =>
     {
-        Console.WriteLine($"Id:{e.Id}, Code:{e.Code}, Name:{e.Name}, Birthday:{e.Birthday}, Age:{e.Age}");
         Console.WriteLine($"e.HasError():{e.IsValid()}");
         e.ErrorMessage.All(d =>
         {
-            Console.WriteLine($"key:{d.Key}, ErrorMessage:{d.Value}");
+            Console.WriteLine($"key:{d.Key}");
             return true;
         });
         employee = e;

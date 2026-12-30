@@ -17,7 +17,7 @@ MySQLを使うWeb APIで、Entity Framework CoreとGraphQLを試したサンプ�
 ```sh
 docker compose up -d
 
-# GraphQL。開発環境ではテーブルとサンプルデータを自動で作成
+# GraphQL。開発環境では、employeeテーブルがなければサンプルデータと一緒に自動で作成
 dotnet run --project GraphQLWebApplication/GraphQLWebApplication
 
 # Entity Framework Core。先にテーブルを作成（dotnet-efが必要）

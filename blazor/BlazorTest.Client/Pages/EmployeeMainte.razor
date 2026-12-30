@@ -70,10 +70,28 @@
     <button class="btn btn-primary" @onclick="ClearEmployee">クリア</button>
 
     <button class="btn btn-primary" @onclick="GetAll">全件取得</button>
-    <button class="btn btn-primary" @onclick="Get">１件取得</button>
+    <button class="btn btn-primary" @onclick="() => Get(employee.Code)">１件取得</button>
     <button class="btn btn-primary" @onclick="Focus">フォーカステスト</button>
     <button class="btn btn-primary" @onclick="_Prompt">Prompt</button>
     <button class="btn btn-primary" @onclick="_Confirm" >Confirm</button>
+
+    @if (_employees != null)
+    {
+        <table class="table" id="employees">
+            <thead>
+                <tr><th>従業員コード</th><th>従業員名</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _employees)
+                {
+                    <tr @key="item.Id">
+                        <td><a href="employee/@item.Code">@item.Code</a></td>
+                        <td>@item.Name</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 
     <div class="form-check">
         <input type="checkbox" @bind="IsClientErrorCheck" class="form-check-input" />
@@ -120,7 +138,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Code != null) await Get();
+        if (Code != null) await Get(Code);
     }
 
     ElementReference _inpEmpoyeeCode;
@@ -130,6 +148,8 @@ else
 
     ElementReference _btnSave;
     Employee employee = new Employee() { Id = 6, Code = "000006", Name = "Kiyotaka Abe", BirthdayText = "2011-01-17", SalaryText = "3000000" };
+
+    List<Employee> _employees;
 
     string _messagePrompt;
     bool _retConfirm;
@@ -225,11 +245,10 @@ else
         Console.WriteLine($"更新結果：{ret.Count()}");
         ret.All(e =>
         {
-            Console.WriteLine($"Id:{e.Id}, Code:{e.Code}, Name:{e.Name}, Birthday:{e.Birthday}, Age:{e.Age}");
             Console.WriteLine($"e.HasError():{e.IsValid()}");
             e.ErrorMessage.All(d =>
             {
-                Console.WriteLine($"key:{d.Key}, ErrorMessage:{d.Value}");
+                Console.WriteLine($"key:{d.Key}");
                 return true;
             });
             employee = e;
@@ -242,18 +261,21 @@ else
     {
         employee = new Employee { Id = 0, Code = "", Name = "", BirthdayText = "", SalaryText = "" };
     }
-    async Task Get()
+    async Task Get(string code)
     {
-        employee = await CallServer(() => Http.GetFromJsonAsync<Employee>($"api/Employees/Get/{Code ?? "000001"}")) ?? employee;
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            _serverError = "従業員コードを入力してください。";
+            return;
+        }
+        // 「2」と入力しても取得できるように、保存するときと同じ6桁にそろえる。
+        code = Uri.EscapeDataString(code.Trim().PadLeft(6, '0'));
+        employee = await CallServer(() => Http.GetFromJsonAsync<Employee>($"api/Employees/Get/{code}")) ?? employee;
     }
     async Task GetAll()
     {
-        var ret = await CallServer(() => Http.GetFromJsonAsync<List<Employee>>("api/Employees/Get"));
-        ret?.All(e =>
-        {
-            employee = e;
-            return true;
-        });
+        // 編集中の内容は変えずに、一覧を表示する。
+        _employees = await CallServer(() => Http.GetFromJsonAsync<List<Employee>>("api/Employees/Get")) ?? _employees;
     }
 
     async Task Focus()

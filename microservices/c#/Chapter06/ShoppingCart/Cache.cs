@@ -1,8 +1,7 @@
 ﻿namespace ShoppingCart
 {
   using System;
-  using System.Collections.Concurrent;
-  using System.Collections.Generic;
+  using Microsoft.Extensions.Caching.Memory;
 
   public interface ICache
   {
@@ -12,18 +11,16 @@
 
   public class Cache : ICache
   {
-    private static readonly IDictionary<string, (DateTimeOffset, object)> cache = new ConcurrentDictionary<string, (DateTimeOffset, object)>();
+    // 期限の切れた値は、参照されなくても自動で消える。件数の上限を超えたときも、古い値から消える。
+    private static readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
 
-    public void Add(string key, object value, TimeSpan ttl) =>
-      cache[key] = (DateTimeOffset.UtcNow.Add(ttl), value);
-
-    public object? Get(string productsResource)
+    public void Add(string key, object value, TimeSpan ttl)
     {
-      if (cache.TryGetValue(productsResource, out var value)
-          && value.Item1 > DateTimeOffset.UtcNow)
-        return value.Item2;
-      cache.Remove(productsResource);
-      return null;
+      if (ttl <= TimeSpan.Zero)
+        return;
+      cache.Set(key, value, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = ttl });
     }
+
+    public object? Get(string productsResource) => cache.Get(productsResource);
   }
 }

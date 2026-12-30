@@ -8,21 +8,35 @@ namespace ShoppingCart.ShoppingCart
 	public class ShoppingCart
 	{
 		private readonly HashSet<ShoppingCartItem> items = new();
+		// 同じカートを複数のリクエストが同時に使うため、itemsを読み書きするときは必ずロックする。
+		private readonly object gate = new();
 
 		public ShoppingCart(int userId) => this.UserId = userId;
 
 		public int UserId { get; }
-		public IEnumerable<ShoppingCartItem> Items => this.items;
+		public IEnumerable<ShoppingCartItem> Items
+		{
+			get
+			{
+				// 応答をJSONに変換している間に変更されても困らないように、複製を返す。
+				lock (this.gate)
+					return this.items.ToList();
+			}
+		}
 
 		public void AddItems(IEnumerable<ShoppingCartItem> shoppingCartItems, IEventStore eventStore)
 		{
-			foreach (var item in shoppingCartItems)
-				if (this.items.Add(item))
-					eventStore.Raise("ShoppingCartItemAdded", new { this.UserId, item });
+			lock (this.gate)
+				foreach (var item in shoppingCartItems)
+					if (this.items.Add(item))
+						eventStore.Raise("ShoppingCartItemAdded", new { this.UserId, item });
 		}
 
-		public void RemoveItems(int[] productCatalogueIds, IEventStore eventStore) =>
-		  this.items.RemoveWhere(i => productCatalogueIds.Contains(i.ProductCatalogueId));
+		public void RemoveItems(int[] productCatalogueIds, IEventStore eventStore)
+		{
+			lock (this.gate)
+				this.items.RemoveWhere(i => productCatalogueIds.Contains(i.ProductCatalogueId));
+		}
 	}
 
 	public record ShoppingCartItem(

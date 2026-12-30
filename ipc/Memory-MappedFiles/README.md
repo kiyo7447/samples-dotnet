@@ -1,4 +1,18 @@
-﻿# プロジェクトの作成から実行まで。
+﻿# 実行方法
+
+このフォルダー（`ipc/Memory-MappedFiles`）で、サーバー側と受信側を先に起動し、もう一方を別のターミナルで実行します。Windows専用です。
+
+```powershell
+# 書き込み側（先に起動。終了するまで共有メモリーが残る）
+dotnet run --project WriteMappedFile
+
+# 読み込み側
+dotnet run --project ReadMappedFile
+```
+
+以下は、プロジェクトを最初から作ったときの記録です。作成済みのため、実行する必要はありません。
+
+# 新しく作る手順（記録）
 ```powershell
 # 書き込み側
 dotnet new console -o WriteMappedFile

@@ -20,6 +20,11 @@ response.EnsureSuccessStatusCode();
 
 foreach (var updated in await response.Content.ReadFromJsonAsync<List<Employee>>() ?? [])
 {
+	if (!updated.IsValid())
+	{
+		Console.Error.WriteLine($"更新できませんでした。{string.Join(", ", updated.ErrorMessage.Values)}");
+		return 1;
+	}
 	Console.WriteLine($"更新しました。Code={updated.Code}, Name={updated.Name}, Age={updated.Age}");
 }
 return 0;

@@ -27,7 +27,8 @@
 |---|---|
 | `CloudNative/RabbitMQSend`、`RabbitMQReceive` | `localhost:5672`（guest / guest） |
 | `CloudNative/S3` | 環境変数 `S3_SERVICE_URL`、`S3_ACCESS_KEY`、`S3_SECRET_KEY` |
-| `MySQLWebApp` | `appsettings.json` の `schoolContext`。現在の画面はデータベースを使わないため、MySQLがなくても起動可能 |
+| `MySQLWebApp` | 環境変数 `ConnectionStrings__schoolContext` かuser-secretsで指定。現在の画面はデータベースを使わないため、MySQLがなくても起動可能 |
 | `DatabaseSample/DataStore` | 環境変数 `SCHOOL_DB`。`dotnet ef database update` でテーブルを作成 |
 | `GrpcSamples/WebApiApp.GropClient` | 引数で接続先を指定。HTTPSの場合は、先に `dotnet dev-certs https --trust` を実行 |
-| `WindowsServiceSample` | `appsettings.json` の `AppSettings:WatchFolder` |
+| `GrpcSamples/WebApiApp`（Docker） | Web APIは8080、gRPCは8081（どちらも暗号化なし） |
+| `WindowsServiceSample` | `appsettings.json` の `AppSettings:WatchFolder`。ログの出力先（`logs`）は指定できない |
